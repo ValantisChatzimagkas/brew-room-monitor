@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { ReadingTime } from "@/components/reading-time";
 import { YeastStatusBadge } from "@/components/yeast-status";
 import { formatValue } from "@/lib/metrics";
 import { formatAge } from "@/lib/time";
@@ -24,7 +23,13 @@ export function BatchCurrentState({
   now: Date;
 }) {
   const parts: { key: string; node: ReactNode }[] = [];
-  if (status !== null) parts.push({ key: "status", node: <YeastStatusBadge status={status} ambient={ambient} /> });
+  if (status !== null) {
+    // No lastReadingAt: the line already ends with the reading's age, so the badge says only the words.
+    parts.push({
+      key: "status",
+      node: <YeastStatusBadge status={status} lastReadingAt={null} ambient={ambient} now={now} />,
+    });
+  }
   parts.push(
     temperature === null
       ? { key: "temperature", node: <span className="text-muted-foreground">No temperature reading yet</span> }
@@ -37,9 +42,7 @@ export function BatchCurrentState({
   if (temperature !== null) {
     parts.push({
       key: "age",
-      node: (
-        <ReadingTime iso={temperature.recordedAt}>{formatAge(new Date(temperature.recordedAt), now)}</ReadingTime>
-      ),
+      node: formatAge(new Date(temperature.recordedAt), now),
     });
   }
 
