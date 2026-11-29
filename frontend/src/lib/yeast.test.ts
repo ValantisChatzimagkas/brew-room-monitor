@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BatchDetail } from "./api/client";
 import { formatValue } from "./metrics";
 import { formatDuration, STALE_AFTER_MS } from "./time";
-import { noteText, yeastPosition, yeastSplit, yeastStatus } from "./yeast";
+import { byAttention, noteText, type YeastStatus, yeastPosition, yeastSplit, yeastStatus } from "./yeast";
 
 describe("yeastSplit", () => {
   it.each([
@@ -65,6 +65,29 @@ describe("yeastStatus", () => {
     ["ended batch", { ...running, ended_at: "2026-01-01T11:00:00Z" }, temp(20), null],
   ] as const)("%s", (_, batch, metrics, expected) => {
     expect(yeastStatus({ ...batch, metrics: [...metrics] }, now)).toBe(expected);
+  });
+});
+
+describe("byAttention", () => {
+  it.each<[string, [number, YeastStatus | null][], number[]]>([
+    ["empty", [], []],
+    ["all in range keep their order", [[1, "in_range"], [2, "in_range"], [3, "in_range"]], [1, 2, 3]],
+    [
+      "attention first, each tier in input order",
+      [[1, "in_range"], [2, "too_warm"], [3, null], [4, "no_recent_data"], [5, "too_cold"]],
+      [2, 4, 5, 1, 3],
+    ],
+    ["no range never needs attention", [[1, null], [2, null]], [1, 2]],
+    [
+      "no severity order inside the attention tier",
+      [[1, "in_range"], [2, "too_cold"], [3, "too_warm"], [4, "no_recent_data"]],
+      [2, 3, 4, 1],
+    ],
+  ])("%s", (_, items, expected) => {
+    const input = items.map(([id, status]) => ({ id, status }));
+    const before = [...input];
+    expect(byAttention(input).map((item) => item.id)).toEqual(expected);
+    expect(input).toEqual(before);
   });
 });
 

@@ -2,16 +2,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { BatchCurrentState } from "@/components/batch-current-state";
 import { LocalDateTime } from "@/components/local-date-time";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StartBatchLink } from "@/components/start-batch";
 import { WaitingForReading } from "@/components/waiting-for-reading";
-import { getApi, type Device, type Reading } from "@/lib/api/client";
+import { batchDetails, getApi, listDevices, type Device, type Reading } from "@/lib/api/client";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
+import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
 import { formatValue, METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
 import { deviceStatus, noRecentDataText } from "@/lib/status";
 import { formatAge } from "@/lib/time";
+import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
 
 export default function Home() {
   return (
@@ -22,11 +26,79 @@ export default function Home() {
           Register a device
         </Link>
       </div>
+      <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
+        <RunningBatches />
+      </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">Loading sensors…</p>}>
         <DeviceList />
       </Suspense>
       <AutoRefresh />
     </main>
+  );
+}
+
+async function RunningBatches() {
+  const api = await getApi(); // must come before new Date(): it opts the render out of prerendering
+  const now = new Date();
+  const [list, devices] = await Promise.all([
+    api.GET("/api/v1/batches", { params: { query: { limit: ALL_BATCHES_LIMIT } } }),
+    listDevices(),
+  ]);
+  if (list.error) throw new Error("Failed to load data from the API");
+  // No devices: the device list's empty state already offers the one action that fills this section.
+  if (devices.length === 0) return null;
+
+  const devicesById = new Map(devices.map((d) => [d.id, d]));
+  const details = await batchDetails(list.data.filter((b) => b.ended_at === null).map((b) => b.id));
+  const rows = byAttention(details.map((batch) => ({ batch, status: yeastStatus(batch, now) })));
+  const isAmbient = (deviceId: number) => devicesById.get(deviceId)?.kind === "ambient";
+  const anyAmbientStatus = rows.some(({ batch, status }) => status !== null && isAmbient(batch.device_id));
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-lg font-medium">Running batches</h2>
+      {rows.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-4">
+          <p className="text-muted-foreground">No batch is running.</p>
+          <StartBatchLink
+            startable={startableDevices(devices, list.data)}
+            running={runningBatches(devices, list.data)}
+          />
+        </div>
+      ) : (
+        <>
+          <ul className="grid gap-3">
+            {rows.map(({ batch, status }) => {
+              const temperature = batch.metrics.find((m) => m.metric === "temperature_c");
+              return (
+                <li key={batch.id}>
+                  <p>
+                    <Link href={`/batches/${batch.id}`} className="font-medium hover:underline">
+                      {batch.name}
+                    </Link>{" "}
+                    <span className="text-muted-foreground">
+                      {devicesById.get(batch.device_id)?.name ?? `Device ${batch.device_id}`}
+                    </span>
+                  </p>
+                  <BatchCurrentState
+                    status={status}
+                    temperature={
+                      temperature === undefined
+                        ? null
+                        : { value: temperature.latest_value, recordedAt: temperature.latest_recorded_at }
+                    }
+                    range={yeastRange(batch)}
+                    ambient={isAmbient(batch.device_id)}
+                    now={now}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          {anyAmbientStatus && <p className="mt-2 text-sm text-muted-foreground">{AMBIENT_CAVEAT}</p>}
+        </>
+      )}
+    </section>
   );
 }
 
