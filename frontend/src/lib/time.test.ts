@@ -6,6 +6,7 @@ import {
   formatDuration,
   isStale,
   localInputToUtc,
+  sharedAge,
   STALE_AFTER_MS,
   toLocalInput,
 } from "./time";
@@ -45,6 +46,19 @@ describe("isStale", () => {
     ["all older than 30 min", [5 * D, 2 * H], true],
   ])("%s", (_, ages, expected) => {
     expect(isStale(ages.map((ms) => ({ recorded_at: iso(ms) })), now)).toBe(expected);
+  });
+});
+
+describe("sharedAge", () => {
+  it.each([
+    ["no readings", [], null],
+    ["one reading", [5 * MIN], "5 min ago"],
+    ["same recorded_at", [5 * MIN, 5 * MIN], "5 min ago"],
+    ["timestamps differ, text equal", [5 * MIN + 10 * S, 5 * MIN + 50 * S], "5 min ago"],
+    ["texts differ", [5 * MIN, 6 * MIN], null],
+    ["30 s and 3 min in the future (clock skew)", [30 * S, -3 * MIN], "just now"],
+  ])("%s", (_, ages, expected) => {
+    expect(sharedAge(ages.map((ms) => ({ recorded_at: iso(ms) })), now)).toBe(expected);
   });
 });
 

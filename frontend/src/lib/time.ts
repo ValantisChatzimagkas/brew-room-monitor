@@ -29,6 +29,12 @@ export function newestRecordedAt(latest: readonly { recorded_at: string }[]): nu
   return Math.max(...latest.map((r) => new Date(r.recorded_at).getTime()));
 }
 
+/** The one age every reading shows, or `null` when there are none or their shown ages differ (text, not timestamps). */
+export function sharedAge(latest: readonly { recorded_at: string }[], now: Date): string | null {
+  const ages = new Set(latest.map((r) => formatAge(new Date(r.recorded_at), now)));
+  return ages.size === 1 ? [...ages][0] : null;
+}
+
 /** A device is stale when even its newest reading is older than the threshold; no readings is not stale. */
 export function isStale(latest: readonly { recorded_at: string }[], now: Date): boolean {
   if (latest.length === 0) return false;

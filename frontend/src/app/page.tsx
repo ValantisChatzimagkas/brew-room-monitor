@@ -14,7 +14,7 @@ import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/histo
 import { formatValue, METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
 import { deviceStatus, noRecentDataText } from "@/lib/status";
-import { formatAge } from "@/lib/time";
+import { formatAge, sharedAge } from "@/lib/time";
 import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
 
 export default function Home() {
@@ -157,6 +157,7 @@ async function DeviceList() {
 
 function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]; now: Date }) {
   const status = deviceStatus(device, latest, now);
+  const shared = sharedAge(latest, now);
   return (
     <li>
       <Card>
@@ -176,7 +177,11 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
               </span>
             )}
           </CardTitle>
-          <CardDescription>{DEVICE_KIND_LABEL[device.kind]}</CardDescription>
+          <CardDescription>
+            {DEVICE_KIND_LABEL[device.kind]}
+            {/* A stale header already says "last reading X". */}
+            {shared !== null && status !== "stale" && ` · last reading ${shared}`}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {status === "waiting" ? (
@@ -184,14 +189,16 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           ) : latest.length === 0 ? (
             <p className="text-sm text-muted-foreground">No readings yet</p>
           ) : (
-            <dl className="grid grid-cols-3 gap-x-3 gap-y-1 text-sm">
+            <dl className={`grid ${shared === null ? "grid-cols-3" : "grid-cols-2"} gap-x-3 gap-y-1 text-sm`}>
               {latest.map((r) => (
                 <div key={r.metric} className="contents">
                   <dt className="text-muted-foreground">{METRIC_INFO[r.metric].label}</dt>
-                  <dd className="tabular-nums">{formatValue(r.metric, r.value)}</dd>
-                  <dd className="text-muted-foreground">
-                    {formatAge(new Date(r.recorded_at), now)}
-                  </dd>
+                  <dd className="text-base font-semibold tabular-nums">{formatValue(r.metric, r.value)}</dd>
+                  {shared === null && (
+                    <dd className="text-muted-foreground">
+                      {formatAge(new Date(r.recorded_at), now)}
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
