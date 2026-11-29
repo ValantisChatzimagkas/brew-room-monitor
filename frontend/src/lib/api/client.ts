@@ -80,21 +80,26 @@ export async function findDevice(id: number): Promise<Device | undefined> {
 /** A batch's yeast status and when its newest temperature reading was taken (`null`: it has none). */
 export type BatchYeastStatus = { status: YeastStatus; lastReadingAt: string | null };
 
+/** Each batch's detail (summary and newest reading per metric), in `ids` order: one `GET /batches/{id}` per id. */
+export async function batchDetails(ids: readonly number[]): Promise<BatchDetail[]> {
+  const api = await getApi();
+  return Promise.all(
+    ids.map(async (id) => {
+      const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
+      if (result.error) throw new Error("Failed to load data from the API");
+      return result.data;
+    }),
+  );
+}
+
 /** Each batch's yeast status by id; a batch without one (ended, no range, or no status) is missing. */
 export async function yeastStatuses(
   batches: readonly Batch[],
   now: Date,
 ): Promise<Map<number, BatchYeastStatus>> {
-  const api = await getApi();
   // Only a running batch with a range can have a status, so only those need the detail (its newest reading).
-  const details = await Promise.all(
-    batches
-      .filter((b) => b.ended_at === null && yeastRange(b) !== null)
-      .map(async ({ id }) => {
-        const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
-        if (result.error) throw new Error("Failed to load data from the API");
-        return result.data;
-      }),
+  const details = await batchDetails(
+    batches.filter((b) => b.ended_at === null && yeastRange(b) !== null).map((b) => b.id),
   );
   const statuses = new Map<number, BatchYeastStatus>();
   for (const detail of details) {

@@ -65,6 +65,19 @@ export function yeastStatus(
   return STATUS_BY_POSITION[yeastPosition(temperature.latest_value, range)];
 }
 
+const NEEDS_ATTENTION: ReadonlySet<YeastStatus | null> = new Set(["too_warm", "too_cold", "no_recent_data"]);
+
+/**
+ * Items whose status needs attention first, then the rest, each in input order. The issue ranks no severity
+ * among the attention words, so none is invented here; a `null` status (no range) never needs attention.
+ */
+export function byAttention<T extends { status: YeastStatus | null }>(items: readonly T[]): T[] {
+  return [
+    ...items.filter((item) => NEEDS_ATTENTION.has(item.status)),
+    ...items.filter((item) => !NEEDS_ATTENTION.has(item.status)),
+  ];
+}
+
 /**
  * The brewer-facing wording of a backend temperature note. Fault notes say "may": possibilities, not a
  * diagnosis. No threshold or day number is written here; the numbers come from the note itself.
