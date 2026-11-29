@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.deps import get_model_client
 from app.main import app
-from app.services.assistant import ASSISTANT_MODEL
+from app.services.assistant import ASSISTANT_MODEL, MAX_ANSWER_TOKENS
 from tests.conftest import post_readings
 
 MakeDevice = Callable[[str], tuple[int, dict[str, str]]]
@@ -914,7 +914,11 @@ def test_ask_streams_an_answer_from_the_batch_data(
     assert res.headers["content-type"] == "text/plain; charset=utf-8"
     assert res.text == "".join(ANSWER)
     (sent,) = model_stub.requests
-    assert (sent["model"], sent["max_tokens"], sent["stream"]) == (ASSISTANT_MODEL, 1024, True)
+    assert (sent["model"], sent["max_tokens"], sent["stream"]) == (
+        ASSISTANT_MODEL,
+        MAX_ANSWER_TOKENS,
+        True,
+    )
     (message,) = sent["messages"]
     content = message["content"]
     assert content.endswith("Is my batch in range?")
@@ -979,7 +983,7 @@ def test_ask_without_a_key_is_503(
             200,
             _sse(_MESSAGE_START, _BLOCK_START, _text(ANSWER[0]))
             + f"event: error\ndata: {json.dumps(_api_error('overloaded_error'))}\n\n".encode(),
-            anthropic.APIStatusError,
+            RuntimeError,
             id="error-mid-answer",
         ),
         pytest.param(200, _answer("max_tokens"), RuntimeError, id="cut-off-at-max-tokens"),

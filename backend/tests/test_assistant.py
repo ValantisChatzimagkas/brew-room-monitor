@@ -3,9 +3,9 @@ from collections.abc import Callable
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.main import app
-from tests.conftest import AUDIENCE, FakeIssuer
+from tests.conftest import FakeIssuer, issuer_settings
 
 
 @pytest.mark.parametrize(
@@ -19,12 +19,7 @@ def test_reports_whether_the_assistant_is_available(
     key: str | None,
     available: bool,
 ) -> None:
-    # Keeps the `issuer` fixture's sign-in values; only the key differs.
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        environment="test",
-        auth_issuer=issuer.url,
-        auth_audience=AUDIENCE,
-        anthropic_api_key=key,
-    )
+    settings = issuer_settings(issuer, anthropic_api_key=key)
+    app.dependency_overrides[get_settings] = lambda: settings
     res = client.get("/api/v1/assistant", headers={"Authorization": f"Bearer {make_user_token()}"})
     assert (res.status_code, res.json()) == (200, {"available": available})

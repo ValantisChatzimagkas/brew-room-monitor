@@ -231,14 +231,16 @@ class FakeIssuer:
         self._thread.join()
 
 
+def issuer_settings(issuer: FakeIssuer, **fields: Any) -> Settings:
+    """Test settings that trust `issuer`; `fields` set the rest (e.g. `anthropic_api_key`)."""
+    return Settings(environment="test", auth_issuer=issuer.url, auth_audience=AUDIENCE, **fields)
+
+
 @pytest.fixture
 def issuer() -> Iterator[FakeIssuer]:
     fake = FakeIssuer()
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        environment="test",
-        auth_issuer=fake.url,
-        auth_audience=AUDIENCE,
-    )
+    settings = issuer_settings(fake)
+    app.dependency_overrides[get_settings] = lambda: settings
     yield fake
     fake.close()
 

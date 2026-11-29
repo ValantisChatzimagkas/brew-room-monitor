@@ -3,9 +3,8 @@ import { parseAskRequest } from "@/lib/assistant";
 import { parseId } from "@/lib/history";
 
 /**
- * Streams the answer to a question about a batch. The first Route Handler doing real work: the browser
- * never calls the backend, so this forwards the question with the user's token and passes the text
- * through as it arrives. A public, paid POST: it re-checks the session first and accepts JSON only.
+ * Streams the answer to a question about a batch, passing the backend's text through as it arrives.
+ * A public, paid POST: it re-checks the session first and accepts JSON only.
  */
 export async function POST(request: Request, ctx: RouteContext<"/batches/[id]/ask/answer">): Promise<Response> {
   const api = await getApi();

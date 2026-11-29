@@ -137,7 +137,9 @@ def _answer_text(stream: anthropic.Stream[RawMessageStreamEvent], started: float
                     stop_reason = event.delta.stop_reason
         except anthropic.APIError as exc:
             logger.warning("assistant answer failed mid-stream: %s", type(exc).__name__)
-            raise
+            # A fresh exception without the SDK's (which quotes the upstream body), so the server's
+            # traceback log doesn't carry it either. Raising aborts the response.
+            raise RuntimeError("Answer failed mid-stream") from None
     logger.info(
         "assistant answer: model=%s input_tokens=%d output_tokens=%d latency_ms=%d",
         ASSISTANT_MODEL,
