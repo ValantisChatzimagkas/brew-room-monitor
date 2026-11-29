@@ -35,8 +35,9 @@ os.environ.update(
     # and test_auth.py / test_me.py check it gets the generic 401.
     ADMIN_TOKEN=LEFTOVER_ADMIN_TOKEN,
 )
-# The Makefile exports the root .env into pytest: a developer's real tenant must not leak in.
-for _name in ("AUTH_ISSUER", "AUTH_AUDIENCE"):
+# The Makefile exports the root .env into pytest: a developer's real tenant or model key must not
+# leak in (a real key would turn the no-key tests into paid API calls).
+for _name in ("AUTH_ISSUER", "AUTH_AUDIENCE", "ANTHROPIC_API_KEY"):
     os.environ.pop(_name, None)
 
 from app import oidc  # noqa: E402  env must be set first

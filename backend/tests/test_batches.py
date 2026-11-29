@@ -1,10 +1,18 @@
-from collections.abc import Callable
+import json
+import logging
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import anthropic
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
+from app.deps import get_model_client
+from app.main import app
+from app.services.assistant import ASSISTANT_MODEL
 from tests.conftest import post_readings
 
 MakeDevice = Callable[[str], tuple[int, dict[str, str]]]
@@ -794,3 +802,214 @@ def test_owners_cannot_see_each_others_batches(
         f"/api/v1/batches/{alice_batch}", json={"name": "pale"}, headers=user_headers
     )
     assert (res.status_code, res.json()["name"]) == (200, "pale")
+
+
+# --- Ask -------------------------------------------------------------------
+
+SENTINEL_KEY = "sk-ant-sentinel-never-shown"
+ANSWER = ("Your batch spent most of its time ", "above the yeast range.")
+
+
+def _sse(*events: dict[str, Any]) -> bytes:
+    return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
+
+
+def _text(text: str) -> dict[str, Any]:
+    return {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {"type": "text_delta", "text": text},
+    }
+
+
+_MESSAGE_START = {
+    "type": "message_start",
+    "message": {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": ASSISTANT_MODEL,
+        "content": [],
+        "stop_reason": None,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 900, "output_tokens": 1},
+    },
+}
+_BLOCK_START = {
+    "type": "content_block_start",
+    "index": 0,
+    "content_block": {"type": "text", "text": ""},
+}
+
+
+def _answer(stop_reason: str = "end_turn") -> bytes:
+    return _sse(
+        _MESSAGE_START,
+        _BLOCK_START,
+        *(_text(part) for part in ANSWER),
+        {"type": "content_block_stop", "index": 0},
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+            "usage": {"output_tokens": 12},
+        },
+        {"type": "message_stop"},
+    )
+
+
+def _api_error(kind: str) -> dict[str, Any]:
+    return {"type": "error", "error": {"type": kind, "message": "upstream failed"}}
+
+
+@dataclass
+class ModelStub:
+    """The Anthropic Messages API at the HTTP boundary; the real SDK sits in front of it."""
+
+    status: int = 200
+    body: bytes = field(default_factory=_answer)
+    requests: list[dict[str, Any]] = field(default_factory=list)
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(json.loads(request.content))
+        kind = "text/event-stream" if self.status == 200 else "application/json"
+        return httpx2.Response(self.status, content=self.body, headers={"content-type": kind})
+
+
+@pytest.fixture
+def model_stub(client: TestClient) -> Iterator[ModelStub]:
+    stub = ModelStub()
+    model = anthropic.Anthropic(
+        api_key=SENTINEL_KEY,
+        max_retries=0,
+        http_client=httpx2.Client(transport=httpx2.MockTransport(stub.handle)),
+    )
+    app.dependency_overrides[get_model_client] = lambda: model
+    yield stub  # `client` clears the override
+
+
+def _ask(
+    client: TestClient, headers: dict[str, str], batch_id: int, body: object
+) -> httpx2.Response:
+    return client.post(f"/api/v1/batches/{batch_id}/ask", json=body, headers=headers)
+
+
+def test_ask_streams_an_answer_from_the_batch_data(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model_stub: ModelStub,
+) -> None:
+    device_id, headers = make_device("vessel-a")
+    # 1 h below, 1 h inside, 6 h above early on: early_warm.
+    post_readings(client, headers, _hourly(0, 17, 20, *[23] * 6, 21))
+    batch_id = make_batch(device_id, JAN_10, JAN_20, **RANGE_18_22)
+    detail = _get(client, user_headers, batch_id)
+    assert detail["yeast_fit"] == _fit(below_s=3600, inside_s=3600, above_s=21600)
+    assert [n["code"] for n in detail["notes"]] == ["early_warm"]
+
+    res = _ask(client, user_headers, batch_id, {"question": " Is my batch in range? "})
+
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "text/plain; charset=utf-8"
+    assert res.text == "".join(ANSWER)
+    (sent,) = model_stub.requests
+    assert (sent["model"], sent["max_tokens"], sent["stream"]) == (ASSISTANT_MODEL, 1024, True)
+    (message,) = sent["messages"]
+    content = message["content"]
+    assert content.endswith("Is my batch in range?")
+    context = json.loads(content.split("<batch>")[1].split("</batch>")[0])
+    assert datetime.fromisoformat(context.pop("now")).tzinfo is not None
+    # Everything the batch page knows, minus the ids.
+    assert context == {k: v for k, v in detail.items() if k not in ("id", "device_id")}
+
+
+def test_ask_rejects_bad_questions(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model_stub: ModelStub,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    for body in (
+        {"question": ""},
+        {"question": "   "},
+        {"question": "a" * 1001},
+        {},
+        {"question": 5},
+    ):
+        assert _ask(client, user_headers, batch_id, body).status_code == 422, body
+    assert model_stub.requests == []
+    assert _ask(client, user_headers, batch_id, {"question": "a" * 1000}).status_code == 200
+
+
+def test_ask_about_a_missing_or_foreign_batch_is_404(
+    client: TestClient,
+    user_headers: dict[str, str],
+    other_user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model_stub: ModelStub,
+) -> None:
+    alice_batch = make_batch(make_device("vessel-a")[0], JAN_10)
+    question = {"question": "Is my batch in range?"}
+    assert _ask(client, user_headers, 999, question).status_code == 404
+    assert _ask(client, other_user_headers, alice_batch, question).status_code == 404
+    assert model_stub.requests == []
+
+
+def test_ask_without_a_key_is_503(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    res = _ask(client, user_headers, batch_id, {"question": "Is my batch in range?"})
+    assert (res.status_code, res.json()) == (503, {"detail": "Assistant not configured"})
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "aborts"),
+    [
+        pytest.param(401, json.dumps(_api_error("authentication_error")).encode(), None, id="401"),
+        pytest.param(500, json.dumps(_api_error("api_error")).encode(), None, id="500"),
+        pytest.param(
+            200,
+            _sse(_MESSAGE_START, _BLOCK_START, _text(ANSWER[0]))
+            + f"event: error\ndata: {json.dumps(_api_error('overloaded_error'))}\n\n".encode(),
+            anthropic.APIStatusError,
+            id="error-mid-answer",
+        ),
+        pytest.param(200, _answer("max_tokens"), RuntimeError, id="cut-off-at-max-tokens"),
+    ],
+)
+def test_ask_never_leaks_the_key(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model_stub: ModelStub,
+    caplog: pytest.LogCaptureFixture,
+    status: int,
+    body: bytes,
+    aborts: type[Exception] | None,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    model_stub.status, model_stub.body = status, body
+    question = {"question": "Is my batch in range?"}
+
+    if aborts is None:
+        res = _ask(client, user_headers, batch_id, question)
+        assert (res.status_code, res.json()) == (502, {"detail": "Assistant unavailable"})
+        assert SENTINEL_KEY not in res.text
+        assert SENTINEL_KEY not in str(res.headers)
+    else:
+        # The answer is cut off: the connection aborts instead of ending like a complete answer.
+        with pytest.raises(aborts) as raised:
+            _ask(client, user_headers, batch_id, question)
+        assert SENTINEL_KEY not in str(raised.value)
+    assert model_stub.requests
+    assert SENTINEL_KEY not in caplog.text

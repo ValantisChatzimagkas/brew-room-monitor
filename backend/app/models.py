@@ -302,6 +302,19 @@ class BatchDetail(BatchPublic):
     notes: list[TemperatureNote]  # empty without a yeast range or temperature readings
 
 
+QUESTION_MAX_CHARS = 1000
+
+
+class BatchQuestion(SQLModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # type: ignore[assignment]
+
+    question: str = Field(min_length=1, max_length=QUESTION_MAX_CHARS)
+
+
+class AssistantStatus(SQLModel):
+    available: bool
+
+
 # --- User -----------------------------------------------------------------
 
 

@@ -1,18 +1,25 @@
+import logging
+import time
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
+import anthropic
+from anthropic.types import RawMessageStreamEvent
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import ColumnElement, FrameClause, FrameClauseType, func, or_
 from sqlalchemy import select as select_columns  # sqlmodel's `select` types at most 4 columns
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlmodel import Session, col, select
 
-from app.deps import SessionDep, UserDep, get_batch_or_404, owned, save_or_conflict
+from app.deps import ModelDep, SessionDep, UserDep, get_batch_or_404, owned, save_or_conflict
 from app.models import (
     Batch,
     BatchCreate,
     BatchDetail,
     BatchPublic,
+    BatchQuestion,
     BatchUpdate,
     Device,
     Metric,
@@ -23,6 +30,12 @@ from app.models import (
     YeastFit,
     utcnow,
 )
+from app.services.assistant import (
+    ASSISTANT_MODEL,
+    MAX_ANSWER_TOKENS,
+    SYSTEM_PROMPT,
+    user_message,
+)
 from app.services.batches import batch_readings_filter
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
@@ -32,6 +45,8 @@ from app.services.insights import (
     TemperatureStats,
     temperature_notes,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/batches", tags=["batches"])
 
@@ -68,14 +83,71 @@ def list_batches(
 
 @router.get("/{batch_id}")
 def get_batch(batch_id: int, session: SessionDep, user: UserDep) -> BatchDetail:
-    batch = get_batch_or_404(session, batch_id, user)
-    yeast_fit, notes = _yeast_insights(session, batch)
-    return BatchDetail(
-        **BatchPublic.model_validate(batch).model_dump(),
-        metrics=_summarize_metrics(session, batch),
-        yeast_fit=yeast_fit,
-        notes=notes,
+    return _batch_detail(session, get_batch_or_404(session, batch_id, user))
+
+
+# `user` comes before `model`, so a bad token is a 401 even when no key is configured (503).
+@router.post(
+    "/{batch_id}/ask",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/plain": {"schema": {"type": "string"}}}}},
+)
+def ask_batch(
+    batch_id: int, payload: BatchQuestion, session: SessionDep, user: UserDep, model: ModelDep
+) -> StreamingResponse:
+    """Answer a question about the batch from its own data, streamed as plain text."""
+    detail = _batch_detail(session, get_batch_or_404(session, batch_id, user))
+    # Returns the pooled connection now instead of holding it for the whole answer.
+    session.close()
+    started = time.monotonic()
+    try:
+        # Sent here, not in the generator: a failure before the first token is a clean 502.
+        stream = model.messages.create(
+            model=ASSISTANT_MODEL,
+            max_tokens=MAX_ANSWER_TOKENS,
+            system=SYSTEM_PROMPT,
+            messages=[
+                {"role": "user", "content": user_message(detail, payload.question, utcnow())}
+            ],
+            stream=True,
+        )
+    except anthropic.APIError as exc:
+        # Class and status only: the SDK's message may quote the upstream body.
+        logger.warning(
+            "assistant request failed: %s %s", type(exc).__name__, getattr(exc, "status_code", "")
+        )
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Assistant unavailable") from None
+    return StreamingResponse(_answer_text(stream, started), media_type="text/plain; charset=utf-8")
+
+
+def _answer_text(stream: anthropic.Stream[RawMessageStreamEvent], started: float) -> Iterator[str]:
+    """The answer's text as it arrives. Raises (aborting the response) when it is incomplete."""
+    input_tokens = output_tokens = 0
+    stop_reason = None
+    # `with` closes the upstream request when the client disconnects mid-answer.
+    with stream:
+        try:
+            for event in stream:
+                if event.type == "message_start":
+                    input_tokens = event.message.usage.input_tokens
+                elif event.type == "content_block_delta" and event.delta.type == "text_delta":
+                    yield event.delta.text
+                elif event.type == "message_delta":
+                    output_tokens = event.usage.output_tokens
+                    stop_reason = event.delta.stop_reason
+        except anthropic.APIError as exc:
+            logger.warning("assistant answer failed mid-stream: %s", type(exc).__name__)
+            raise
+    logger.info(
+        "assistant answer: model=%s input_tokens=%d output_tokens=%d latency_ms=%d",
+        ASSISTANT_MODEL,
+        input_tokens,
+        output_tokens,
+        (time.monotonic() - started) * 1000,
     )
+    if stop_reason == "max_tokens":
+        logger.warning("assistant answer cut off at max_tokens=%d", MAX_ANSWER_TOKENS)
+        raise RuntimeError("Answer cut off at max_tokens")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -136,6 +208,16 @@ def _check_yeast_range(low: float | None, high: float | None) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "yeast_min_temperature_c is above yeast_max_temperature_c",
         )
+
+
+def _batch_detail(session: Session, batch: Batch) -> BatchDetail:
+    yeast_fit, notes = _yeast_insights(session, batch)
+    return BatchDetail(
+        **BatchPublic.model_validate(batch).model_dump(),
+        metrics=_summarize_metrics(session, batch),
+        yeast_fit=yeast_fit,
+        notes=notes,
+    )
 
 
 def _summarize_metrics(session: Session, batch: Batch) -> list[MetricSummary]:

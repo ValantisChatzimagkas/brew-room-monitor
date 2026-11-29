@@ -10,6 +10,7 @@ A service for monitoring brewing rooms. Sensor devices such as ESP32 boards push
 - Device registration, revocation and token rotation; device tokens are stored hashed.
 - Locations and fermentation batches, with a per-device no-overlap constraint and readings filterable by batch, and per-batch condition summaries, and an optional yeast temperature range per batch with the time its readings spent below, inside and above it.
 - Dashboard grouped by room with reading freshness, plus a device page with per-metric history charts and the device's recent batches with each running one's yeast status, and a Batches page listing every batch, running first.
+- Ask about a batch: a one-shot answer from the batch's own data (yeast range, time below/inside/above it, temperature notes), written by Claude. Needs `ANTHROPIC_API_KEY` in `.env`; without it Ask is hidden.
 - Sign-in with a hosted OIDC provider (Auth0), or the bundled local provider in dev: the dashboard needs a login and shows only the signed-in user's devices; the backend verifies the user's JWT on user routes (`/api/v1/me`).
 
 ## Stack

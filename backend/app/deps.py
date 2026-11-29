@@ -1,7 +1,10 @@
+from functools import lru_cache
 from typing import Annotated
 
+from anthropic import Anthropic
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import SecretStr
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped
@@ -65,6 +68,19 @@ def current_user(creds: BearerDep, session: SessionDep, settings: SettingsDep) -
     return user
 
 
+def get_model_client(settings: SettingsDep) -> Anthropic:
+    if not settings.assistant_available or settings.anthropic_api_key is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Assistant not configured")
+    return _model_client(settings.anthropic_api_key)
+
+
+@lru_cache
+def _model_client(api_key: SecretStr) -> Anthropic:
+    # One client (and connection pool) per key. Keyed by the SecretStr, so the plain key is never a
+    # cache key or in a repr.
+    return Anthropic(api_key=api_key.get_secret_value(), timeout=60.0)
+
+
 def owned[T](query: SelectOfScalar[T], owner_column: Mapped[int], user: User) -> SelectOfScalar[T]:
     """Limit `query` to the rows `user` owns."""
     return query.where(owner_column == user.id)
@@ -99,3 +115,4 @@ def get_batch_or_404(session: Session, batch_id: int, user: User) -> Batch:
 
 DeviceDep = Annotated[Device, Depends(current_device)]
 UserDep = Annotated[User, Depends(current_user)]
+ModelDep = Annotated[Anthropic, Depends(get_model_client)]

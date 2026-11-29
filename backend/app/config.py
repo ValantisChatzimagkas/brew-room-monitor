@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,10 +20,16 @@ class Settings(BaseSettings):
     # Unset (or empty) means user routes return 401, never "skip verification".
     auth_issuer: str | None = None
     auth_audience: str | None = None
+    # Optional: unset (or empty) turns the batch assistant off. SecretStr keeps it out of reprs.
+    anthropic_api_key: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def assistant_available(self) -> bool:
+        return bool(self.anthropic_api_key and self.anthropic_api_key.get_secret_value())
 
     @model_validator(mode="after")
     def _auth_config(self) -> Self:
