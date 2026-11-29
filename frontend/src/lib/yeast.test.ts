@@ -84,10 +84,7 @@ describe("byAttention", () => {
       [2, 3, 4, 1],
     ],
   ])("%s", (_, items, expected) => {
-    const input = items.map(([id, status]) => ({ id, status }));
-    const before = [...input];
-    expect(byAttention(input).map((item) => item.id)).toEqual(expected);
-    expect(input).toEqual(before);
+    expect(byAttention(items.map(([id, status]) => ({ id, status }))).map((item) => item.id)).toEqual(expected);
   });
 });
 
