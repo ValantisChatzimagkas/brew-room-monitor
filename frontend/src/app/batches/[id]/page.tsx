@@ -12,7 +12,7 @@ import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { findDevice, getApi } from "@/lib/api/client";
+import { assistantAvailable, findDevice, getApi } from "@/lib/api/client";
 import {
   autoBucket,
   BATCH_PERIODS,
@@ -70,8 +70,9 @@ async function BatchDetailView({
   const granularity: Granularity = bucket === requested ? requested : "auto";
   const since = period === "whole" ? undefined : new Date(from).toISOString();
   const href = (p: BatchPeriod, g: Granularity) => `/batches/${id}?period=${p}&granularity=${g}`;
-  const [device, results] = await Promise.all([
+  const [device, canAsk, results] = await Promise.all([
     findDevice(batch.device_id),
+    assistantAvailable(),
     Promise.all(
       inMetricOrder(batch.metrics).map(async ({ metric }) => {
         const buckets = await api.GET("/api/v1/readings/buckets", {
@@ -106,6 +107,11 @@ async function BatchDetailView({
           </Link>
         </p>
         <div className="mt-3 flex flex-wrap items-start gap-2">
+          {canAsk && (
+            <Link href={`/batches/${batch.id}/ask`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Ask
+            </Link>
+          )}
           <Link href={`/batches/${batch.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             Edit
           </Link>

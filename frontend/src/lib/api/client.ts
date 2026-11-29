@@ -72,6 +72,14 @@ export async function listDevices(): Promise<Device[]> {
   return devices.data;
 }
 
+/** Whether the backend has a model API key, so the batch assistant (Ask) can answer. */
+export async function assistantAvailable(): Promise<boolean> {
+  const api = await getApi();
+  const status = await api.GET("/api/v1/assistant");
+  if (status.error) throw new Error("Failed to load data from the API");
+  return status.data.available;
+}
+
 /** No GET /devices/{id}: find in `listDevices()`. */
 export async function findDevice(id: number): Promise<Device | undefined> {
   return (await listDevices()).find((d) => d.id === id);
