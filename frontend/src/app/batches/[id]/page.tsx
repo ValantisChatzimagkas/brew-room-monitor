@@ -24,6 +24,8 @@ import {
   DEFAULT_PERIOD,
   GRANULARITIES,
   type Granularity,
+  granularityNote,
+  isAvailable,
   parseId,
   parseRange,
   pickBucket,
@@ -69,6 +71,7 @@ async function BatchDetailView({
   const bucket = pickBucket(requested, to - from);
   // A manual size over the API's cap falls back to Auto, and the nav says so.
   const granularity: Granularity = bucket === requested ? requested : "auto";
+  const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
   const href = (p: BatchPeriod, g: Granularity) => `/batches/${id}?period=${p}&granularity=${g}`;
   const [device, results] = await Promise.all([
@@ -138,17 +141,18 @@ async function BatchDetailView({
         </nav>
         <nav aria-label="Granularity" className="flex gap-2">
           {GRANULARITIES.map((g) =>
-            g !== "auto" && pickBucket(g, to - from) !== g ? (
-              <Button key={g} variant="ghost" size="sm" className="text-muted-foreground" disabled>
-                {g}
-              </Button>
-            ) : (
+            isAvailable(g, to - from) ? (
               <ToggleLink key={g} href={href(period, g)} active={g === granularity}>
                 {g === "auto" ? `Auto (${autoBucket(to - from)})` : g}
               </ToggleLink>
+            ) : (
+              <Button key={g} variant="ghost" size="sm" className="text-muted-foreground" disabled>
+                {g}
+              </Button>
             ),
           )}
         </nav>
+        {note !== null && <p className="w-full text-sm text-muted-foreground">{note}</p>}
       </div>
       {batch.metrics.length === 0 ? (
         <p className="text-muted-foreground">No readings in this batch&apos;s window.</p>
