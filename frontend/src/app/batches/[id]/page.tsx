@@ -70,7 +70,7 @@ async function BatchDetailView({
   const { from, to } = batchWindow(batch, period, now);
   const bucket = pickBucket(requested, to - from);
   // A manual size over the API's cap falls back to Auto, and the nav says so.
-  const granularity: Granularity = bucket === requested ? requested : "auto";
+  const granularity: Granularity = isAvailable(requested, to - from) ? requested : "auto";
   const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
   const href = (p: BatchPeriod, g: Granularity) => `/batches/${id}?period=${p}&granularity=${g}`;
