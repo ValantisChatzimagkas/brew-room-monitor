@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
+import { AskBatch } from "@/components/ask-batch";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
 import { BatchNotes } from "@/components/batch-notes";
@@ -110,6 +111,7 @@ async function BatchDetailView({
             Edit
           </Link>
           {batch.ended_at === null && <EndBatchForm batchId={batch.id} />}
+          {batch.ask_available && <AskBatch key={batch.id} batchId={batch.id} />}
         </div>
       </header>
       {batch.ended_at === null && (

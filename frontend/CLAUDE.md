@@ -6,6 +6,7 @@ Next 16 with `cacheComponents` on. APIs differ from older Next: check `node_modu
 
 ## Data flow
 - Browser never calls the backend directly. Server Components and Server Actions call it through `getApi()` in `src/lib/api/client.ts`.
+- A Route Handler only to stream to the browser (pattern: `src/app/batches/[id]/ask/route.ts`); everything else is a Server Component or Server Action. It calls `getApi()` before anything else, checks the request's content type (it is a public POST endpoint) and passes the upstream status through.
 - `getApi()` forwards the signed-in user's access token, read through `src/lib/auth0.ts` (Auth0 SDK, session in an encrypted httpOnly cookie). Both files are `server-only`: never import them from a `"use client"` file; never expose a token or provider secret via `NEXT_PUBLIC_*`. They are the only files that read `process.env`.
 - No session, an expired token (Auth0; the local provider's sessions refresh instead) or a backend 401 redirects to sign-in inside `getApi()` (a 401 on a freshly issued session is a config error and throws instead); pages must not catch either. `src/proxy.ts` also redirects anonymous requests, but only `getApi()` is the authoritative check. The proxy lets Server Action POSTs (`POST` + `next-action` header) through without a session, so each action's `getApi()` is what sends it to sign-in.
 - Scripted sign-in for checks and PR evidence: the local-provider recipe in `firmware/README.md` ("Getting a user token"); in a browser, type any username in the local provider's form.
