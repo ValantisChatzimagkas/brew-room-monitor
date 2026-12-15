@@ -2,13 +2,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import ColumnElement, FrameClause, FrameClauseType, func, or_
 from sqlalchemy import select as select_columns  # sqlmodel's `select` types at most 4 columns
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlmodel import Session, col, select
 
-from app.deps import SessionDep, UserDep, get_batch_or_404, owned, save_or_conflict
+from app.config import Settings
+from app.deps import SessionDep, SettingsDep, UserDep, get_batch_or_404, owned, save_or_conflict
 from app.models import (
+    AskRequest,
     Batch,
     BatchCreate,
     BatchDetail,
@@ -23,6 +26,7 @@ from app.models import (
     YeastFit,
     utcnow,
 )
+from app.services.ask import DEFAULT_ASK_MODEL, ModelUnavailable, batch_context, open_answer
 from app.services.batches import batch_readings_filter
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
@@ -67,15 +71,41 @@ def list_batches(
 
 
 @router.get("/{batch_id}")
-def get_batch(batch_id: int, session: SessionDep, user: UserDep) -> BatchDetail:
+def get_batch(
+    batch_id: int, session: SessionDep, user: UserDep, settings: SettingsDep
+) -> BatchDetail:
     batch = get_batch_or_404(session, batch_id, user)
-    yeast_fit, notes = _yeast_insights(session, batch)
-    return BatchDetail(
-        **BatchPublic.model_validate(batch).model_dump(),
-        metrics=_summarize_metrics(session, batch),
-        yeast_fit=yeast_fit,
-        notes=notes,
-    )
+    return _batch_detail(session, batch, settings)
+
+
+@router.post(
+    "/{batch_id}/ask",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/plain": {"schema": {"type": "string"}}}}},
+)
+def ask_batch(
+    batch_id: int,
+    payload: AskRequest,
+    session: SessionDep,
+    user: UserDep,
+    settings: SettingsDep,
+) -> StreamingResponse:
+    """The answer as plain text chunks. A cut-off, declined or interrupted one ends with a
+    bracketed sentence that says so."""
+    batch = get_batch_or_404(session, batch_id, user)
+    key = settings.anthropic_api_key
+    if key is None or not settings.ask_available:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Ask is not configured")
+    detail = _batch_detail(session, batch, settings)
+    context = batch_context(detail, session.get_one(Device, batch.device_id).kind, utcnow())
+    # The session dependency ends only after the response: don't hold a connection while the model
+    # writes.
+    session.close()
+    try:
+        answer = open_answer(key.get_secret_value(), DEFAULT_ASK_MODEL, context, payload.question)
+    except ModelUnavailable:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The model request failed") from None
+    return StreamingResponse(answer, media_type="text/plain; charset=utf-8")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -136,6 +166,17 @@ def _check_yeast_range(low: float | None, high: float | None) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "yeast_min_temperature_c is above yeast_max_temperature_c",
         )
+
+
+def _batch_detail(session: Session, batch: Batch, settings: Settings) -> BatchDetail:
+    yeast_fit, notes = _yeast_insights(session, batch)
+    return BatchDetail(
+        **BatchPublic.model_validate(batch).model_dump(),
+        metrics=_summarize_metrics(session, batch),
+        yeast_fit=yeast_fit,
+        notes=notes,
+        ask_available=settings.ask_available,
+    )
 
 
 def _summarize_metrics(session: Session, batch: Batch) -> list[MetricSummary]:

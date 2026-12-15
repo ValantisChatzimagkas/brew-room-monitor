@@ -19,6 +19,7 @@ USER_ROUTES = {
     ("POST", "/api/v1/devices/{device_id}/rotate"),
     ("POST", "/api/v1/batches"),
     ("PATCH", "/api/v1/batches/{batch_id}"),
+    ("POST", "/api/v1/batches/{batch_id}/ask"),
     ("GET", "/api/v1/devices"),
     ("GET", "/api/v1/locations"),
     ("GET", "/api/v1/readings"),

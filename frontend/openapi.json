@@ -246,6 +246,64 @@
         }
       }
     },
+    "/api/v1/batches/{batch_id}/ask": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "summary": "Ask Batch",
+        "description": "The answer as plain text chunks. A cut-off, declined or interrupted one ends with a\nbracketed sentence that says so.",
+        "operationId": "ask_batch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/devices": {
       "get": {
         "tags": [
@@ -871,6 +929,21 @@
   },
   "components": {
     "schemas": {
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest"
+      },
       "BatchCreate": {
         "properties": {
           "name": {
@@ -1049,6 +1122,10 @@
             },
             "type": "array",
             "title": "Notes"
+          },
+          "ask_available": {
+            "type": "boolean",
+            "title": "Ask Available"
           }
         },
         "type": "object",
@@ -1060,7 +1137,8 @@
           "ended_at",
           "metrics",
           "yeast_fit",
-          "notes"
+          "notes",
+          "ask_available"
         ],
         "title": "BatchDetail"
       },

@@ -253,6 +253,12 @@ class BatchPublic(BatchBase):
     ended_at: datetime | None
 
 
+class AskRequest(SQLModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # type: ignore[assignment]
+
+    question: str = Field(min_length=1, max_length=1000)
+
+
 class MetricSummary(SQLModel):
     metric: Metric
     count: int
@@ -300,6 +306,7 @@ class BatchDetail(BatchPublic):
     metrics: list[MetricSummary]  # one per metric with a reading in the window, by metric name
     yeast_fit: YeastFit | None  # None when the batch has no yeast range
     notes: list[TemperatureNote]  # empty without a yeast range or temperature readings
+    ask_available: bool  # a model key is configured, so `/ask` works
 
 
 # --- User -----------------------------------------------------------------
