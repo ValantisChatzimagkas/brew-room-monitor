@@ -969,15 +969,19 @@ def test_ask_model_failure_is_502(
     assert MODEL_API_KEY not in caplog.text
 
 
+INTERRUPTED = "[The answer was interrupted. Ask again.]"
+
+
 @pytest.mark.parametrize(
-    ("stop_reason", "stream_error", "notice"),
+    ("fake", "notice"),
     [
-        ("max_tokens", False, "[The answer was cut off: it reached the length limit.]"),
-        ("refusal", False, "[The model declined to answer this question.]"),
-        (None, False, "[The answer was interrupted. Ask again.]"),
-        ("end_turn", True, "[The answer was interrupted. Ask again.]"),
+        ({"stop_reason": "max_tokens"}, "[The answer was cut off: it reached the length limit.]"),
+        ({"stop_reason": "refusal"}, "[The model declined to answer this question.]"),
+        ({"stop_reason": None}, INTERRUPTED),
+        ({"stream_error": True}, INTERRUPTED),
+        ({"stop_reason": None, "drop_connection": True}, INTERRUPTED),
     ],
-    ids=["max-tokens", "refusal", "early-end", "mid-stream-error"],
+    ids=["max-tokens", "refusal", "early-end", "mid-stream-error", "dropped-connection"],
 )
 def test_ask_ends_with_a_notice(
     client: TestClient,
@@ -986,12 +990,12 @@ def test_ask_ends_with_a_notice(
     make_batch: MakeBatch,
     model: FakeModel,
     caplog: pytest.LogCaptureFixture,
-    stop_reason: str | None,
-    stream_error: bool,
+    fake: dict[str, object],
     notice: str,
 ) -> None:
     caplog.set_level(logging.INFO)
-    model.stop_reason, model.stream_error = stop_reason, stream_error
+    for name, value in fake.items():
+        setattr(model, name, value)
     batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
     res = _ask(client, user_headers, batch_id)
     assert res.status_code == 200

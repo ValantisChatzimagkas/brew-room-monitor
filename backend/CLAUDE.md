@@ -5,7 +5,7 @@
 - `app/models.py` tables and API schemas · `app/deps.py` shared dependencies (session, auth), `save_or_conflict` (commit, unique clash → 409) and `get_batch_or_404`
 - `app/routers/<resource>.py` one router per resource, mounted under `/api/v1`
 - `app/seed.py` local demo data through the HTTP API (`make seed`)
-- Add `app/services/<x>.py` only when logic is shared by 2+ routes or is non-trivial domain logic (e.g. yeast insights). Pure functions there, easy to unit test.
+- Add `app/services/<x>.py` only when logic is shared by 2+ routes or is non-trivial domain logic (e.g. yeast insights). Pure functions there, easy to unit test (`ask.py` also makes the outbound model call; test it through the API).
 
 ## FastAPI
 - Endpoints are plain `def` (sync SQLModel session runs in the threadpool). Use `async def` only if everything awaited inside is async; never call blocking I/O inside `async def`.

@@ -260,6 +260,7 @@ class FakeModel:
         self.stop_reason: str | None = "end_turn"  # None: the stream ends early
         self.error_status: int | None = None  # answer with this status instead of streaming
         self.stream_error = False  # an `error` event after the text
+        self.drop_connection = False  # promise more bytes than are sent: a transport error
         model = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -285,6 +286,8 @@ class FakeModel:
                 # No Content-Length on HTTP/1.0: the body ends when the connection closes.
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
+                if model.drop_connection:
+                    self.send_header("Content-Length", "1000000")
                 self.end_headers()
                 for event in model.events(error):
                     data = f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"

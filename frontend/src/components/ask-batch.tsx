@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -119,9 +120,9 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
                   <MessageScrollerItem messageId="question">
                     <Message align="end">
                       <MessageContent>
-                        <p className="self-end rounded-lg bg-muted px-3 py-2 whitespace-pre-wrap">
-                          {exchange.question}
-                        </p>
+                        <Bubble align="end" variant="muted">
+                          <BubbleContent>{exchange.question}</BubbleContent>
+                        </Bubble>
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>

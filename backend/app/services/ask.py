@@ -137,8 +137,8 @@ def _text(
                 yield event.delta.text
             elif event.type == "message_delta":
                 stop_reason = event.delta.stop_reason
-    # Everything: a connection lost mid-stream raises the HTTP library's error, not APIError, and
-    # the 200 is already sent, so the only way left to report it is in the answer.
+    # Everything, not only APIError (a garbled event isn't one): the 200 is already sent, so a
+    # failure can only be reported in the answer.
     except Exception as exc:
         _log_failure(exc)
         stop_reason = None
