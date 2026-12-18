@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel
 
 from alembic import command
@@ -27,7 +27,9 @@ def before_owner_scope(client: TestClient, session: Session) -> Iterator[None]:
     session.close()  # releases the locks the test's requests took, or the DDL below would wait
     # Truncate first: upgrading with rows still present may abort and leave the shared test
     # database at the old revision for every later test.
-    tables = ", ".join(t.name for t in SQLModel.metadata.sorted_tables)
+    # Only the tables this old revision has: newer ones don't exist yet.
+    existing = inspect(engine).get_table_names()
+    tables = ", ".join(t.name for t in SQLModel.metadata.sorted_tables if t.name in existing)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     command.upgrade(_cfg, "head")

@@ -926,6 +926,99 @@
         }
       }
     },
+    "/api/v1/recipes": {
+      "post": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Create Recipe",
+        "operationId": "create_recipe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recipes/{recipe_id}": {
+      "get": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Get Recipe",
+        "operationId": "get_recipe",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/yeasts": {
       "get": {
         "tags": [
@@ -1607,6 +1700,61 @@
         "type": "object",
         "title": "DeviceUpdate"
       },
+      "Fermentable": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FermentableType"
+          },
+          "color_lovibond": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Color Lovibond"
+          },
+          "yield_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Yield Pct"
+          },
+          "amount_g": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount G"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "color_lovibond",
+          "yield_pct",
+          "amount_g"
+        ],
+        "title": "Fermentable"
+      },
+      "FermentableType": {
+        "type": "string",
+        "enum": [
+          "dry extract",
+          "extract",
+          "grain",
+          "sugar",
+          "fruit",
+          "juice",
+          "honey",
+          "other"
+        ],
+        "title": "FermentableType",
+        "description": "BeerJSON's values."
+      },
       "Flocculation": {
         "type": "string",
         "enum": [
@@ -1633,6 +1781,42 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HopAddition": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "alpha_acid_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Alpha Acid Pct"
+          },
+          "amount_g": {
+            "type": "number",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount G"
+          },
+          "boil_time_min": {
+            "type": "number",
+            "maximum": 600.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Boil Time Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "alpha_acid_pct",
+          "amount_g",
+          "boil_time_min"
+        ],
+        "title": "HopAddition"
       },
       "IngestResult": {
         "properties": {
@@ -1852,6 +2036,280 @@
           "recorded_at"
         ],
         "title": "ReadingPublic"
+      },
+      "RecipeCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "volume_l": {
+            "type": "number",
+            "maximum": 10000.0,
+            "minimum": 0.1,
+            "title": "Volume L"
+          },
+          "boil_volume_l": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boil Volume L"
+          },
+          "brewhouse_efficiency_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Brewhouse Efficiency Pct"
+          },
+          "fermentable_additions": {
+            "items": {
+              "$ref": "#/components/schemas/Fermentable"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Fermentable Additions"
+          },
+          "hop_additions": {
+            "items": {
+              "$ref": "#/components/schemas/HopAddition"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Hop Additions"
+          },
+          "yeast": {
+            "$ref": "#/components/schemas/RecipeYeast"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "volume_l",
+          "brewhouse_efficiency_pct",
+          "fermentable_additions",
+          "yeast"
+        ],
+        "title": "RecipeCreate"
+      },
+      "RecipeDetail": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "volume_l": {
+            "type": "number",
+            "maximum": 10000.0,
+            "minimum": 0.1,
+            "title": "Volume L"
+          },
+          "boil_volume_l": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boil Volume L"
+          },
+          "brewhouse_efficiency_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Brewhouse Efficiency Pct"
+          },
+          "fermentable_additions": {
+            "items": {
+              "$ref": "#/components/schemas/Fermentable"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Fermentable Additions"
+          },
+          "hop_additions": {
+            "items": {
+              "$ref": "#/components/schemas/HopAddition"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Hop Additions"
+          },
+          "yeast": {
+            "$ref": "#/components/schemas/RecipeYeast"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "numbers": {
+            "$ref": "#/components/schemas/RecipeNumbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "volume_l",
+          "brewhouse_efficiency_pct",
+          "fermentable_additions",
+          "yeast",
+          "id",
+          "created_at",
+          "numbers"
+        ],
+        "title": "RecipeDetail"
+      },
+      "RecipeNumbers": {
+        "properties": {
+          "original_gravity": {
+            "type": "number",
+            "title": "Original Gravity"
+          },
+          "final_gravity": {
+            "type": "number",
+            "title": "Final Gravity"
+          },
+          "abv_pct": {
+            "type": "number",
+            "title": "Abv Pct"
+          },
+          "ibu": {
+            "type": "number",
+            "title": "Ibu"
+          },
+          "color_srm": {
+            "type": "number",
+            "title": "Color Srm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_gravity",
+          "final_gravity",
+          "abv_pct",
+          "ibu",
+          "color_srm"
+        ],
+        "title": "RecipeNumbers"
+      },
+      "RecipePublic": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "volume_l": {
+            "type": "number",
+            "maximum": 10000.0,
+            "minimum": 0.1,
+            "title": "Volume L"
+          },
+          "boil_volume_l": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boil Volume L"
+          },
+          "brewhouse_efficiency_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Brewhouse Efficiency Pct"
+          },
+          "fermentable_additions": {
+            "items": {
+              "$ref": "#/components/schemas/Fermentable"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Fermentable Additions"
+          },
+          "hop_additions": {
+            "items": {
+              "$ref": "#/components/schemas/HopAddition"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Hop Additions"
+          },
+          "yeast": {
+            "$ref": "#/components/schemas/RecipeYeast"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "volume_l",
+          "brewhouse_efficiency_pct",
+          "fermentable_additions",
+          "yeast",
+          "id",
+          "created_at"
+        ],
+        "title": "RecipePublic"
+      },
+      "RecipeYeast": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "attenuation_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Attenuation Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "attenuation_pct"
+        ],
+        "title": "RecipeYeast",
+        "description": "The yeast as copied into a recipe; `Yeast` is a catalog strain."
       },
       "TemperatureNote": {
         "properties": {
