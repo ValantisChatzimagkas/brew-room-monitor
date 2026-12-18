@@ -10,6 +10,7 @@ A service for monitoring brewing rooms. Sensor devices such as ESP32 boards push
 - Device registration, revocation and token rotation; device tokens are stored hashed.
 - Locations and fermentation batches, with a per-device no-overlap constraint and readings filterable by batch, and per-batch condition summaries, and an optional yeast temperature range per batch with the time its readings spent below, inside and above it.
 - Dashboard that leads with running batches and their yeast status, then devices grouped by room with reading freshness, plus a device page with per-metric history charts and the device's recent batches with each running one's yeast status, and a Batches page listing every batch, running first.
+- "Ask" about a batch: a question answered by a language model from that batch's own numbers (optional; needs a model provider key).
 - Sign-in with a hosted OIDC provider (Auth0), or the bundled local provider in dev: the dashboard needs a login and shows only the signed-in user's devices; the backend verifies the user's JWT on user routes (`/api/v1/me`).
 
 ## Stack
@@ -29,6 +30,8 @@ make seed                       # demo room, device and batch; sign in as dev (n
 Sign-in uses a local OIDC provider that `make dev` and `make up` start: type any username in its form; the same name is the same user. Re-run `make seed` any time to bring the demo readings up to now. If `oidc.localhost` doesn't resolve on your machine, add `127.0.0.1 oidc.localhost` to `/etc/hosts` (`make oidc` tells you).
 
 To use a real Auth0 tenant instead, create a Regular Web Application (callback `<APP_BASE_URL>/auth/callback`, logout URL `<APP_BASE_URL>`) and an API whose identifier is `AUTH_AUDIENCE`, and put their values in `.env` (names in `.env.example`; background in [ADR 0001](docs/decisions/0001-hosted-oidc-provider-for-user-sign-in.md)). There is no dev bypass: `make dev`, `make dev-frontend` and `make up` refuse to start and name any that are missing.
+
+Ask (questions about a batch) is off until `ANTHROPIC_API_KEY` is set in `.env` (see `.env.example`). The batch's data goes to the model provider, so cap the spend in its console.
 
 Run the pieces in separate terminals with `make db`, `make dev-backend` and `make dev-frontend`. Full stack in containers: `make up`. All targets: `make help`.
 

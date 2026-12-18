@@ -27,6 +27,7 @@ _base_url = make_url(
 TEST_DB_URL = _base_url.set(database=f"{_base_url.database}_test")
 LEFTOVER_ADMIN_TOKEN = "test-admin-token"
 AUDIENCE = "https://api.brew.test"
+MODEL_API_KEY = "sk-test-model-key"
 
 os.environ.update(
     ENVIRONMENT="test",
@@ -35,8 +36,15 @@ os.environ.update(
     # and test_auth.py / test_me.py check it gets the generic 401.
     ADMIN_TOKEN=LEFTOVER_ADMIN_TOKEN,
 )
-# The Makefile exports the root .env into pytest: a developer's real tenant must not leak in.
-for _name in ("AUTH_ISSUER", "AUTH_AUDIENCE"):
+# The Makefile exports the root .env into pytest: a developer's real tenant must not leak in, and
+# their real model key must never reach the provider.
+for _name in (
+    "AUTH_ISSUER",
+    "AUTH_AUDIENCE",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+):
     os.environ.pop(_name, None)
 
 from app import oidc  # noqa: E402  env must be set first
@@ -237,6 +245,103 @@ def issuer() -> Iterator[FakeIssuer]:
         environment="test",
         auth_issuer=fake.url,
         auth_audience=AUDIENCE,
+    )
+    yield fake
+    fake.close()
+
+
+class FakeModel:
+    """A real HTTP model provider on localhost: records each request and streams a canned answer."""
+
+    def __init__(self) -> None:
+        self.requests: list[dict[str, Any]] = []  # JSON bodies
+        self.api_keys: list[str | None] = []
+        self.deltas = ["It is in range, ", "at 20 °C."]
+        self.stop_reason: str | None = "end_turn"  # None: the stream ends early
+        self.error_status: int | None = None  # answer with this status instead of streaming
+        self.stream_error = False  # an `error` event after the text
+        self.drop_connection = False  # promise more bytes than are sent: a transport error
+        model = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                model.requests.append(json.loads(body))
+                key = self.headers["authorization"]
+                model.api_keys.append(key)
+                # A provider that echoes the key: the app must not repeat its error messages.
+                error = {
+                    "type": "error",
+                    "error": {"type": "api_error", "message": f"failed for {key}"},
+                }
+                if model.error_status:
+                    payload = json.dumps(error).encode()
+                    self.send_response(model.error_status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.send_header("x-should-retry", "false")
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+                # No Content-Length on HTTP/1.0: the body ends when the connection closes.
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                if model.drop_connection:
+                    self.send_header("Content-Length", "1000000")
+                self.end_headers()
+                for event in model.events(error):
+                    data = f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
+                    self.wfile.write(data.encode())
+
+            def log_message(self, format: str, *args: Any) -> None:
+                pass
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self._server.server_port}"
+        self._thread = threading.Thread(target=self._server.serve_forever)
+        self._thread.start()
+
+    def events(self, error: dict[str, Any]) -> Iterator[dict[str, Any]]:
+        usage = {"input_tokens": 1, "output_tokens": 1}
+        message = {"id": "msg_1", "type": "message", "role": "assistant", "model": "fake"}
+        yield {
+            "type": "message_start",
+            "message": {**message, "content": [], "stop_reason": None, "usage": usage},
+        }
+        # Thinking comes first and must not reach the brewer.
+        blocks = [("thinking", ["private reasoning"]), ("text", self.deltas)]
+        for index, (kind, deltas) in enumerate(blocks):
+            start = {"type": kind, kind: ""}
+            yield {"type": "content_block_start", "index": index, "content_block": start}
+            for delta in deltas:
+                piece = {"type": f"{kind}_delta", kind: delta}
+                yield {"type": "content_block_delta", "index": index, "delta": piece}
+            if kind == "text" and self.stream_error:
+                yield error
+                return
+            yield {"type": "content_block_stop", "index": index}
+        if self.stop_reason is None:
+            return
+        stop = {"stop_reason": self.stop_reason, "stop_sequence": None}
+        yield {"type": "message_delta", "delta": stop, "usage": usage}
+        yield {"type": "message_stop"}
+
+    def close(self) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join()
+
+
+@pytest.fixture
+def model(issuer: FakeIssuer, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeModel]:
+    """Ask configured with a test key, its SDK pointed at a fake provider."""
+    fake = FakeModel()
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", fake.url)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        environment="test",
+        auth_issuer=issuer.url,
+        auth_audience=AUDIENCE,
+        anthropic_api_key=MODEL_API_KEY,
     )
     yield fake
     fake.close()

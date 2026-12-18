@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     # Unset (or empty) means user routes return 401, never "skip verification".
     auth_issuer: str | None = None
     auth_audience: str | None = None
+    # The model provider's key for "Ask about a batch". Unset (or empty) hides Ask and its route
+    # answers 503.
+    anthropic_api_key: SecretStr | None = None
+
+    @property
+    def ask_available(self) -> bool:
+        return bool(self.anthropic_api_key)
 
     @property
     def is_production(self) -> bool:

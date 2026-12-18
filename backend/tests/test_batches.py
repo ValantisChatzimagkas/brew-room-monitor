@@ -1,11 +1,22 @@
+import json
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
-from tests.conftest import post_readings
+from app.config import Settings, get_settings
+from app.main import app
+from tests.conftest import (
+    AUDIENCE,
+    MODEL_API_KEY,
+    FakeIssuer,
+    FakeModel,
+    post_readings,
+)
 
 MakeDevice = Callable[[str], tuple[int, dict[str, str]]]
 MakeBatch = Callable[..., int]
@@ -794,3 +805,199 @@ def test_owners_cannot_see_each_others_batches(
         f"/api/v1/batches/{alice_batch}", json={"name": "pale"}, headers=user_headers
     )
     assert (res.status_code, res.json()["name"]) == (200, "pale")
+
+
+QUESTION = "Is my batch in range?"
+
+
+def _ask(
+    client: TestClient, headers: dict[str, str], batch_id: int, question: str = QUESTION
+) -> Response:
+    url = f"/api/v1/batches/{batch_id}/ask"
+    return client.post(url, json={"question": question}, headers=headers)
+
+
+@pytest.mark.parametrize(
+    ("kind", "yeast", "readings", "expected"),
+    [
+        pytest.param(
+            "ambient",
+            {"yeast_name": "US-05", **RANGE_18_22},
+            _hourly(0, 17, 20, *[23] * 6, 20),
+            {
+                "sensor": "room air",
+                "yeast": {"name": "US-05", "min_temperature_c": 18, "max_temperature_c": 22},
+                "hours_against_yeast_range": {"below": 1.0, "inside": 1.0, "above": 6.0},
+                "temperature_notes": [
+                    {
+                        "code": "early_warm",
+                        "meaning": "above the max in the first 72 h",
+                        "hours": 6.0,
+                        "delta_c": None,
+                    }
+                ],
+            },
+            id="ambient-with-range",
+        ),
+        pytest.param(
+            "in_vessel",
+            {},
+            [],
+            {
+                "sensor": "in the wort",
+                "yeast": {"name": None, "min_temperature_c": None, "max_temperature_c": None},
+                "hours_against_yeast_range": None,
+                "temperature_notes": [],
+                "readings": [],
+            },
+            id="in-vessel-without-range-or-readings",
+        ),
+    ],
+)
+def test_ask_sends_the_batch_summary_and_streams_the_answer(
+    client: TestClient,
+    user_headers: dict[str, str],
+    location_id: int,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    kind: str,
+    yeast: dict[str, object],
+    readings: list[tuple[str, float, datetime | None]],
+    expected: dict[str, object],
+) -> None:
+    body = {"name": "sensor-7", "kind": kind, "location_id": location_id}
+    device = client.post("/api/v1/devices", json=body, headers=user_headers).json()
+    if readings:
+        post_readings(client, {"Authorization": f"Bearer {device['token']}"}, readings)
+    batch_id = make_batch(device["id"], JAN_10, JAN_20, **yeast)
+
+    res = _ask(client, user_headers, batch_id)
+
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "text/plain; charset=utf-8"
+    assert res.text == "".join(model.deltas)
+    [sent] = model.requests
+    assert sent["model"] == "claude-sonnet-5-5"
+    assert model.api_keys == [f"Bearer {MODEL_API_KEY}"]
+    [message] = sent["messages"]
+    context, question = message["content"].split("\n\nQuestion: ")
+    assert question == QUESTION
+    summary = json.loads(context)
+    assert {key: summary[key] for key in expected} == expected
+    assert (summary["batch_name"], summary["running"], summary["duration_hours"]) == (
+        "ipa",
+        False,
+        240.0,
+    )
+    assert [(r["metric"], r["count"]) for r in summary["readings"]] == (
+        [("temperature_c", len(readings))] if readings else []
+    )
+    for private in ("sensor-7", "garage"):
+        assert private not in json.dumps(sent)
+
+
+def test_ask_rejects_bad_questions(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    for question in ("", "   ", "x" * 1001):
+        assert _ask(client, user_headers, batch_id, question).status_code == 422, question
+    assert model.requests == []
+    assert _ask(client, user_headers, batch_id, "x" * 1000).status_code == 200
+
+
+def test_ask_other_users_batch_is_404(
+    client: TestClient,
+    other_user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    assert _ask(client, other_user_headers, batch_id).status_code == 404
+    assert model.requests == []
+
+
+@pytest.mark.parametrize(
+    ("key", "available", "status_code"),
+    [(None, False, 503), ("", False, 503), (MODEL_API_KEY, True, 200)],
+    ids=["unset", "empty", "set"],
+)
+def test_ask_without_a_key(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    issuer: FakeIssuer,
+    model: FakeModel,
+    key: str | None,
+    available: bool,
+    status_code: int,
+) -> None:
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        environment="test",
+        auth_issuer=issuer.url,
+        auth_audience=AUDIENCE,
+        anthropic_api_key=key,
+    )
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    assert _get(client, user_headers, batch_id)["ask_available"] is available
+    assert _ask(client, user_headers, batch_id).status_code == status_code
+
+
+@pytest.mark.parametrize("provider_status", [401, 429, 500])
+def test_ask_model_failure_is_502(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    caplog: pytest.LogCaptureFixture,
+    provider_status: int,
+) -> None:
+    caplog.set_level(logging.INFO)
+    model.error_status = provider_status
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    res = _ask(client, user_headers, batch_id)
+    assert res.status_code == 502
+    assert res.json() == {"detail": "The model request failed"}
+    assert f"status {provider_status}" in caplog.text
+    assert MODEL_API_KEY not in caplog.text
+
+
+INTERRUPTED = "[The answer was interrupted. Ask again.]"
+
+
+@pytest.mark.parametrize(
+    ("fake", "notice"),
+    [
+        ({"stop_reason": "max_tokens"}, "[The answer was cut off: it reached the length limit.]"),
+        ({"stop_reason": "refusal"}, "[The model declined to answer this question.]"),
+        ({"stop_reason": None}, INTERRUPTED),
+        ({"stream_error": True}, INTERRUPTED),
+        ({"stop_reason": None, "drop_connection": True}, INTERRUPTED),
+    ],
+    ids=["max-tokens", "refusal", "early-end", "mid-stream-error", "dropped-connection"],
+)
+def test_ask_ends_with_a_notice(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    caplog: pytest.LogCaptureFixture,
+    fake: dict[str, object],
+    notice: str,
+) -> None:
+    caplog.set_level(logging.INFO)
+    for name, value in fake.items():
+        setattr(model, name, value)
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    res = _ask(client, user_headers, batch_id)
+    assert res.status_code == 200
+    assert res.text == "".join(model.deltas) + "\n\n" + notice
+    assert MODEL_API_KEY not in res.text + caplog.text

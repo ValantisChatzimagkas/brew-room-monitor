@@ -17,11 +17,13 @@ services:
   backend:
     build: ./backend
     # DATABASE_URL / API_URL are literals on purpose: the root .env holds native-dev (localhost)
-    # values, so do not add `env_file:`. Only AUTH_* / AUTH0_* / APP_BASE_URL values are taken from it.
+    # values, so do not add `env_file:`. Only AUTH_* / AUTH0_* / APP_BASE_URL / ANTHROPIC_API_KEY values
+    # are taken from it.
     environment:
       DATABASE_URL: postgresql+psycopg://brew:brew@db:5432/brew
       AUTH_ISSUER: ${AUTH_ISSUER:-}
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ENVIRONMENT: local
     ports: ["8000:8000"]  # ESP32s on the LAN post here
     depends_on:

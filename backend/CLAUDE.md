@@ -5,7 +5,7 @@
 - `app/models.py` tables and API schemas · `app/deps.py` shared dependencies (session, auth), `save_or_conflict` (commit, unique clash → 409) and `get_batch_or_404`
 - `app/routers/<resource>.py` one router per resource, mounted under `/api/v1`
 - `app/seed.py` local demo data through the HTTP API (`make seed`)
-- Add `app/services/<x>.py` only when logic is shared by 2+ routes or is non-trivial domain logic (e.g. yeast insights). Pure functions there, easy to unit test.
+- Add `app/services/<x>.py` only when logic is shared by 2+ routes or is non-trivial domain logic (e.g. yeast insights). Pure functions there, easy to unit test (`ask.py` also makes the outbound model call; test it through the API).
 
 ## FastAPI
 - Endpoints are plain `def` (sync SQLModel session runs in the threadpool). Use `async def` only if everything awaited inside is async; never call blocking I/O inside `async def`.
@@ -41,10 +41,11 @@
 - One file per router (`tests/test_<router>.py`), plus `tests/test_auth.py`, `tests/test_migrations.py` (a data migration, run against the real test DB) and `tests/test_seed.py` (drives `app/seed.py` through `client`) as the cross-cutting exceptions. Plain unit tests only for pure functions in `app/services/` and startup validation in `app/config.py` (`tests/test_config.py`).
 - `tests/test_auth.py` walks every registered route (missing, unknown and wrong-kind token → 401), so don't write per-route auth tests. A new device-token route goes in `DEVICE_ROUTES`, a new user-JWT route in `USER_ROUTES`, a new public route in `EXEMPT_PATHS` (needs a reason); a route in no table must reject every token kind.
 - User-JWT tests sign tokens with the local fake issuer fixture (`issuer`, `make_user_token`) in `tests/conftest.py`; never mock `app/oidc.py` (patching its `JWKS_*` tuning constants is fine).
+- Tests of Ask use the `model` fixture, a fake model provider on localhost that the SDK reaches through `ANTHROPIC_BASE_URL`; never stub the SDK client or `app/services/ask.py`.
 - See `test_rejects_bad_payloads` in `tests/test_readings.py` for the table style: many invalid inputs, one test.
 
 ## Deploy targets
 Must keep working on both, so:
 - Docker: `Dockerfile` runs `alembic upgrade head` then `exec`s `fastapi run`, so the app is PID 1 and receives SIGTERM.
-- FastAPI Cloud: `fastapi deploy` from `backend/` uses `[tool.fastapi] entrypoint` in `pyproject.toml`. Point `DATABASE_URL` at a managed Postgres that allows the `btree_gist` extension (the batch migration creates it), set `AUTH_ISSUER` + `AUTH_AUDIENCE` + `ENVIRONMENT=production` (the app needs outbound HTTPS to the issuer for its signing keys), run migrations as a separate step against that DB.
+- FastAPI Cloud: `fastapi deploy` from `backend/` uses `[tool.fastapi] entrypoint` in `pyproject.toml`. Point `DATABASE_URL` at a managed Postgres that allows the `btree_gist` extension (the batch migration creates it), set `AUTH_ISSUER` + `AUTH_AUDIENCE` + `ENVIRONMENT=production` (the app needs outbound HTTPS to the issuer for its signing keys), run migrations as a separate step against that DB. Optional: `ANTHROPIC_API_KEY` as a secret turns on Ask (the app then needs outbound HTTPS to the model provider).
 - So: stateless app, no writes to local disk, no background threads that must survive restarts, everything configured by env.
