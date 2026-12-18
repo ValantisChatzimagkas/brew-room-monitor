@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
@@ -10,6 +10,7 @@ import { BatchYeast } from "@/components/batch-yeast";
 import { EndBatchForm } from "@/components/end-batch-form";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
+import { ToggleLink } from "@/components/toggle-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { findDevice, getApi } from "@/lib/api/client";
@@ -23,6 +24,8 @@ import {
   DEFAULT_PERIOD,
   GRANULARITIES,
   type Granularity,
+  granularityNote,
+  isAvailable,
   parseId,
   parseRange,
   pickBucket,
@@ -67,7 +70,8 @@ async function BatchDetailView({
   const { from, to } = batchWindow(batch, period, now);
   const bucket = pickBucket(requested, to - from);
   // A manual size over the API's cap falls back to Auto, and the nav says so.
-  const granularity: Granularity = bucket === requested ? requested : "auto";
+  const granularity: Granularity = isAvailable(requested, to - from) ? requested : "auto";
+  const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
   const href = (p: BatchPeriod, g: Granularity) => `/batches/${id}?period=${p}&granularity=${g}`;
   const [device, results] = await Promise.all([
@@ -130,24 +134,25 @@ async function BatchDetailView({
       <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
         <nav aria-label="Period" className="flex gap-2">
           {BATCH_PERIODS.map((p) => (
-            <PresetLink key={p} href={href(p, granularity)} active={p === period}>
+            <ToggleLink key={p} href={href(p, granularity)} active={p === period}>
               {p === "whole" ? "Whole batch" : p}
-            </PresetLink>
+            </ToggleLink>
           ))}
         </nav>
         <nav aria-label="Granularity" className="flex gap-2">
           {GRANULARITIES.map((g) =>
-            g !== "auto" && pickBucket(g, to - from) !== g ? (
-              <Button key={g} variant="outline" size="sm" disabled>
+            isAvailable(g, to - from) ? (
+              <ToggleLink key={g} href={href(period, g)} active={g === granularity}>
+                {g === "auto" ? `Auto (${autoBucket(to - from)})` : g}
+              </ToggleLink>
+            ) : (
+              <Button key={g} variant="ghost" size="sm" className="text-muted-foreground" disabled>
                 {g}
               </Button>
-            ) : (
-              <PresetLink key={g} href={href(period, g)} active={g === granularity}>
-                {g === "auto" ? `Auto (${autoBucket(to - from)})` : g}
-              </PresetLink>
             ),
           )}
         </nav>
+        {note !== null && <p className="w-full text-sm text-muted-foreground">{note}</p>}
       </div>
       {batch.metrics.length === 0 ? (
         <p className="text-muted-foreground">No readings in this batch&apos;s window.</p>
@@ -187,17 +192,5 @@ async function BatchDetailView({
         </section>
       )}
     </>
-  );
-}
-
-function PresetLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={buttonVariants({ variant: active ? "secondary" : "outline", size: "sm" })}
-    >
-      {children}
-    </Link>
   );
 }

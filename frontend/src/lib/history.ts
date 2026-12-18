@@ -277,6 +277,21 @@ export function pickBucket(granularity: Granularity, spanMs: number): BucketSize
   return autoBucket(spanMs);
 }
 
+/** Whether the picker can offer this size for the span. */
+export function isAvailable(granularity: Granularity, spanMs: number): boolean {
+  return granularity === "auto" || pickBucket(granularity, spanMs) === granularity;
+}
+
+/** Why sizes are greyed out in the picker, in the user's words; `null` if none is. */
+export function granularityNote(spanMs: number): string | null {
+  const off = GRANULARITIES.filter((g) => !isAvailable(g, spanMs));
+  if (off.length === 0) return null;
+  const last = off[off.length - 1];
+  const sizes = off.length === 1 ? last : `${off.slice(0, -1).join(", ")} and ${last}`;
+  const [verb, pronoun] = off.length === 1 ? ["is", "it"] : ["are", "them"];
+  return `${sizes} ${verb} too fine for a period this long. Pick a shorter period to use ${pronoun}.`;
+}
+
 /** Rows come newest first, so a capped query has dropped the oldest rows in the range. */
 export function isPartial(count: number): boolean {
   return count >= READINGS_LIMIT;

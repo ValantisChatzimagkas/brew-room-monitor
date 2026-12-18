@@ -12,6 +12,7 @@ import {
   DEFAULT_RANGE,
   endTimeError,
   GRANULARITIES,
+  granularityNote,
   isIsolated,
   isPartial,
   isUnchangedStart,
@@ -388,6 +389,24 @@ describe("pickBucket", () => {
     ["15m over 60d falls back to auto", "15m", 60 * DAY, "3h"],
   ] as const)("%s", (_, granularity, spanMs, expected) => {
     expect(pickBucket(granularity, spanMs)).toBe(expected);
+  });
+});
+
+describe("granularityNote", () => {
+  const MIN = 60 * 1000;
+  const HOUR = 60 * MIN;
+  const one = "15m is too fine for a period this long. Pick a shorter period to use it.";
+  const two = "15m and 1h are too fine for a period this long. Pick a shorter period to use them.";
+  const three = "15m, 1h and 6h are too fine for a period this long. Pick a shorter period to use them.";
+  it.each([
+    ["an empty window", 0, null],
+    ["7d", 7 * 24 * HOUR, null],
+    ["every size at its cap", 4998 * 15 * MIN, null],
+    ["15m past its cap", 4998 * 15 * MIN + 1, one],
+    ["1h past its cap", 4998 * HOUR + 1, two],
+    ["6h past its cap", 4998 * 6 * HOUR + 1, three],
+  ])("%s", (_, spanMs, expected) => {
+    expect(granularityNote(spanMs)).toBe(expected);
   });
 });
 

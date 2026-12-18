@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 
 import { SiteNav, SiteNavLinks } from "@/components/site-nav";
-import { buttonVariants } from "@/components/ui/button";
+import { toggleClass } from "@/components/toggle-link";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteNav />
           </Suspense>
           {/* A plain <a>, not <Link>: the SDK's logout route must not be prefetched. */}
-          <a href="/auth/logout" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <a href="/auth/logout" className={toggleClass(false)}>
             Sign out
           </a>
         </header>
