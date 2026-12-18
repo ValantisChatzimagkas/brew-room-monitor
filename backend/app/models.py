@@ -103,10 +103,13 @@ def metric_spec(metric: Metric) -> MetricSpec:
             )
 
 
-def _yeast_bound() -> Any:  # Any: what sqlmodel's Field returns
-    """An optional yeast temperature bound, within the temperature_c sensor's range."""
+def _yeast_bound(*, required: bool = False) -> Any:  # Any: what sqlmodel's Field returns
+    """A yeast temperature bound, within the temperature_c sensor's range.
+
+    So a range picked from the catalog is never a 422 on a batch.
+    """
     spec = metric_spec(Metric.TEMPERATURE_C)
-    return Field(default=None, ge=spec.min_value, le=spec.max_value)
+    return Field(default=... if required else None, ge=spec.min_value, le=spec.max_value)
 
 
 # --- Yeast catalog --------------------------------------------------------
@@ -136,12 +139,6 @@ class Flocculation(StrEnum):
     VERY_HIGH = "very high"
 
 
-def _catalog_temperature() -> Any:
-    # Inside the sensor range, so a range picked from the catalog is never a 422 on a batch.
-    spec = metric_spec(Metric.TEMPERATURE_C)
-    return Field(ge=spec.min_value, le=spec.max_value)
-
-
 class Yeast(SQLModel):
     """One strain of the read-only catalog (`app/catalog/yeasts.json`). Not a table.
 
@@ -150,14 +147,15 @@ class Yeast(SQLModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)  # type: ignore[assignment]
 
-    id: str = Field(max_length=64, regex=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    # A slug. SQLModel's Field silently drops `regex=`/`pattern`, hence StringConstraints.
+    id: Annotated[str, StringConstraints(max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
     producer: str
     product_id: str | None
     name: str = Field(max_length=64)  # the cap of a batch's yeast_name
     type: YeastType
     form: YeastForm
-    temperature_min_c: float = _catalog_temperature()
-    temperature_max_c: float = _catalog_temperature()
+    temperature_min_c: float = _yeast_bound(required=True)
+    temperature_max_c: float = _yeast_bound(required=True)
     attenuation_min_pct: float = Field(ge=0, le=100)
     attenuation_max_pct: float = Field(ge=0, le=100)
     flocculation: Flocculation | None

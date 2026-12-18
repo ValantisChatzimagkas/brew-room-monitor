@@ -29,6 +29,28 @@ _GOOD: dict[str, Any] = {
     "source_checked_on": "2026-11-29",
 }
 
+_FIELDS = {
+    "id",
+    "producer",
+    "product_id",
+    "name",
+    "type",
+    "form",
+    "temperature_min_c",
+    "temperature_max_c",
+    "attenuation_min_pct",
+    "attenuation_max_pct",
+    "flocculation",
+    "alcohol_tolerance_min_pct",
+    "alcohol_tolerance_max_pct",
+    "pof",
+    "sta1",
+    "notes",
+    "best_for",
+    "source_url",
+    "source_checked_on",
+}
+
 
 def _parse(*entries: dict[str, Any]) -> list[Yeast]:
     return parse_catalog(json.dumps(entries).encode())
@@ -40,7 +62,7 @@ def test_list_yeasts(client: TestClient, user_headers: dict[str, str]) -> None:
     strains = {s["id"]: s for s in res.json()}
     assert len(strains) == len(res.json()) >= 25  # ids are unique
     for strain in strains.values():
-        assert set(strain) == set(Yeast.model_fields), strain["id"]
+        assert set(strain) == _FIELDS, strain["id"]
         assert strain["source_url"].startswith("https://"), strain["id"]
     us05 = strains["fermentis-us-05"]
     assert (us05["temperature_min_c"], us05["temperature_max_c"]) == (18, 26)
@@ -57,6 +79,8 @@ def test_list_yeasts(client: TestClient, user_headers: dict[str, str]) -> None:
         {"alcohol_tolerance_min_pct": None},  # max without min
         {"temperature_max_c": 125.1},  # outside the sensor range
         {"name": "x" * 65},
+        {"id": "Lab Strain"},  # not a slug
+        {"best_for": []},
         {"surprise": 1},
     ],
 )

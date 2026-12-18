@@ -1941,6 +1941,7 @@
           "id": {
             "type": "string",
             "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
             "title": "Id"
           },
           "producer": {
