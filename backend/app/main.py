@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
 from app.config import get_settings
-from app.routers import batches, devices, locations, me, readings
+from app.routers import batches, devices, locations, me, readings, yeasts
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -30,3 +30,4 @@ app.include_router(devices.router, prefix="/api/v1")
 app.include_router(locations.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
 app.include_router(readings.router, prefix="/api/v1")
+app.include_router(yeasts.router, prefix="/api/v1")

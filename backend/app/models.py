@@ -4,11 +4,11 @@ Convention: `XBase` = shared fields, `X` (table=True) = DB row, `XCreate` / `XPu
 Never return a table model with secrets (e.g. token_hash) directly from a route.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Any, NamedTuple, Self
+from typing import Annotated, Any, NamedTuple, Self
 
-from pydantic import AwareDatetime, ConfigDict, model_validator
+from pydantic import AwareDatetime, ConfigDict, HttpUrl, StringConstraints, model_validator
 from sqlalchemy import Column, DateTime, Index, String, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlmodel import Field, Relationship, SQLModel
@@ -107,6 +107,81 @@ def _yeast_bound() -> Any:  # Any: what sqlmodel's Field returns
     """An optional yeast temperature bound, within the temperature_c sensor's range."""
     spec = metric_spec(Metric.TEMPERATURE_C)
     return Field(default=None, ge=spec.min_value, le=spec.max_value)
+
+
+# --- Yeast catalog --------------------------------------------------------
+
+
+class YeastType(StrEnum):
+    ALE = "ale"
+    LAGER = "lager"
+    WHEAT = "wheat"
+    KVEIK = "kveik"
+
+
+class YeastForm(StrEnum):
+    DRY = "dry"
+    LIQUID = "liquid"
+
+
+class Flocculation(StrEnum):
+    """BeerJSON's spelling."""
+
+    VERY_LOW = "very low"
+    LOW = "low"
+    MEDIUM_LOW = "medium low"
+    MEDIUM = "medium"
+    MEDIUM_HIGH = "medium high"
+    HIGH = "high"
+    VERY_HIGH = "very high"
+
+
+def _catalog_temperature() -> Any:
+    # Inside the sensor range, so a range picked from the catalog is never a 422 on a batch.
+    spec = metric_spec(Metric.TEMPERATURE_C)
+    return Field(ge=spec.min_value, le=spec.max_value)
+
+
+class Yeast(SQLModel):
+    """One strain of the read-only catalog (`app/catalog/yeasts.json`). Not a table.
+
+    No field has a default, so the file states every `null`.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)  # type: ignore[assignment]
+
+    id: str = Field(max_length=64, regex=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    producer: str
+    product_id: str | None
+    name: str = Field(max_length=64)  # the cap of a batch's yeast_name
+    type: YeastType
+    form: YeastForm
+    temperature_min_c: float = _catalog_temperature()
+    temperature_max_c: float = _catalog_temperature()
+    attenuation_min_pct: float = Field(ge=0, le=100)
+    attenuation_max_pct: float = Field(ge=0, le=100)
+    flocculation: Flocculation | None
+    alcohol_tolerance_min_pct: float | None = Field(ge=0, le=100)
+    alcohol_tolerance_max_pct: float | None = Field(ge=0, le=100)  # null: "15+" has no top
+    pof: bool | None
+    sta1: bool | None
+    notes: str = Field(min_length=1)
+    best_for: list[Annotated[str, StringConstraints(min_length=1)]] = Field(min_length=1)
+    source_url: HttpUrl
+    source_checked_on: date
+
+    @model_validator(mode="after")
+    def _ranges_in_order(self) -> Self:
+        low, high = self.alcohol_tolerance_min_pct, self.alcohol_tolerance_max_pct
+        if low is None and high is not None:
+            raise ValueError("alcohol tolerance max without a min")
+        if (
+            self.temperature_min_c > self.temperature_max_c
+            or self.attenuation_min_pct > self.attenuation_max_pct
+            or (low is not None and high is not None and low > high)
+        ):
+            raise ValueError(f"{self.id}: a range's min is above its max")
+        return self
 
 
 # --- Location -------------------------------------------------------------

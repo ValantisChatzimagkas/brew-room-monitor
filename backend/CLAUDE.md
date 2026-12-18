@@ -5,6 +5,7 @@
 - `app/models.py` tables and API schemas · `app/deps.py` shared dependencies (session, auth), `save_or_conflict` (commit, unique clash → 409) and `get_batch_or_404`
 - `app/routers/<resource>.py` one router per resource, mounted under `/api/v1`
 - `app/seed.py` local demo data through the HTTP API (`make seed`)
+- `app/catalog/` read-only data files shipped with the code, validated at import (rules under Data)
 - Add `app/services/<x>.py` only when logic is shared by 2+ routes or is non-trivial domain logic (e.g. yeast insights). Pure functions there, easy to unit test (`ask.py` also makes the outbound model call; test it through the API).
 
 ## FastAPI
@@ -28,6 +29,7 @@
 - Enums: `StrEnum` in Python, `sa_type=String(32)` in the DB.
 - Every table change: `make migration m="..."`, review the file (autogenerate misses renames and data moves), `make migrate`. `alembic check` runs in CI.
 - Time-series queries need an index that matches the filter.
+- Catalog rows (`app/catalog/yeasts.json`): numbers only from the producer's own page, notes and styles in our words, set `source_checked_on` to the day the numbers were checked, never remove or reuse an `id`.
 
 ## Quality bar
 - `ruff format`, `ruff check` and `mypy --strict` clean. No `# type: ignore` / `# noqa` without a reason comment.

@@ -12,6 +12,7 @@ from tests.conftest import LEFTOVER_ADMIN_TOKEN
 EXEMPT_PATHS = {"/health", "/openapi.json", "/docs", "/docs/oauth2-redirect"}
 USER_ROUTES = {
     ("GET", "/api/v1/me"),
+    ("GET", "/api/v1/yeasts"),
     ("POST", "/api/v1/locations"),
     ("POST", "/api/v1/devices"),
     ("PATCH", "/api/v1/devices/{device_id}"),
