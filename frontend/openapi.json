@@ -1021,6 +1021,19 @@
             ],
             "title": "Yeast Max Temperature C"
           },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
+          },
           "device_id": {
             "type": "integer",
             "title": "Device Id"
@@ -1103,6 +1116,19 @@
               }
             ],
             "title": "Yeast Max Temperature C"
+          },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
           },
           "id": {
             "type": "integer",
@@ -1219,6 +1245,19 @@
             ],
             "title": "Yeast Max Temperature C"
           },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -1332,6 +1371,19 @@
               }
             ],
             "title": "Yeast Max Temperature C"
+          },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
           }
         },
         "type": "object",

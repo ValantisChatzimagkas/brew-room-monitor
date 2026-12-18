@@ -263,6 +263,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Device Id */
             device_id: number;
             /** Started At */
@@ -280,6 +282,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Id */
             id: number;
             /** Device Id */
@@ -309,6 +313,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Id */
             id: number;
             /** Device Id */
@@ -335,6 +341,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
         };
         /**
          * BucketSize

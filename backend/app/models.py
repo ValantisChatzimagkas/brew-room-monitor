@@ -272,6 +272,8 @@ class BatchBase(SQLModel):
     yeast_name: str | None = Field(default=None, min_length=1, max_length=64)
     yeast_min_temperature_c: float | None = _yeast_bound()
     yeast_max_temperature_c: float | None = _yeast_bound()
+    # The catalog strain the name and range were copied from, if any. No FK: the catalog is a file.
+    yeast_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class Batch(BatchBase, table=True):
@@ -308,10 +310,11 @@ class BatchUpdate(SQLModel):
     name: str | None = Field(default=None, min_length=1, max_length=64)
     started_at: AwareDatetime | None = None
     ended_at: AwareDatetime | None = None  # explicit null reopens the batch
-    # Explicit null clears the yeast name or range.
+    # Explicit null clears the yeast name, range or catalog strain.
     yeast_name: str | None = Field(default=None, min_length=1, max_length=64)
     yeast_min_temperature_c: float | None = _yeast_bound()
     yeast_max_temperature_c: float | None = _yeast_bound()
+    yeast_id: str | None = Field(default=None, min_length=1, max_length=64)
 
     @model_validator(mode="after")
     def _required_not_null(self) -> Self:

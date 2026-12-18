@@ -36,6 +36,7 @@ from app.services.insights import (
     TemperatureStats,
     temperature_notes,
 )
+from app.services.yeasts import is_known_strain
 
 router = APIRouter(prefix="/batches", tags=["batches"])
 
@@ -114,6 +115,7 @@ def create_batch(payload: BatchCreate, session: SessionDep, user: UserDep) -> Ba
     started_at = payload.started_at or utcnow()
     _check_window(started_at, payload.ended_at)
     _check_yeast_range(payload.yeast_min_temperature_c, payload.yeast_max_temperature_c)
+    _check_yeast_id(payload.yeast_id)
     _check_not_revoked(device)
     batch = Batch.model_validate(payload, update={"started_at": started_at})
     save_or_conflict(session, batch, _OVERLAP)
@@ -133,6 +135,8 @@ def update_batch(
         changes.get("yeast_min_temperature_c", batch.yeast_min_temperature_c),
         changes.get("yeast_max_temperature_c", batch.yeast_max_temperature_c),
     )
+    # A stored id is not checked again: a batch stays editable if the catalog drops its strain.
+    _check_yeast_id(changes.get("yeast_id"))
     # Only reopening an ended batch starts it again; `ended_at: null` on an open one is a no-op.
     if batch.ended_at is not None and "ended_at" in changes and changes["ended_at"] is None:
         _check_not_revoked(session.get_one(Device, batch.device_id))
@@ -166,6 +170,11 @@ def _check_yeast_range(low: float | None, high: float | None) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "yeast_min_temperature_c is above yeast_max_temperature_c",
         )
+
+
+def _check_yeast_id(yeast_id: str | None) -> None:
+    if yeast_id is not None and not is_known_strain(yeast_id):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown yeast_id")
 
 
 def _batch_detail(session: Session, batch: Batch, settings: Settings) -> BatchDetail:
