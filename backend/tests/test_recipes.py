@@ -209,14 +209,15 @@ def test_create_rejects_out_of_bounds(client: TestClient, user_headers: dict[str
         return {k: v for k, v in _recipe().items() if k != key}
 
     bad_bodies = [
-        *(_recipe(**{f: v}) for f in ("volume_l", "boil_volume_l") for v in (0, -1)),
-        *(fermentable(amount_g=v) for v in (0, -1)),
-        *(hop(amount_g=v) for v in (0, -1)),
-        *(hop(boil_time_min=v) for v in (0, -1)),
+        *(_recipe(**{f: v}) for f in ("volume_l", "boil_volume_l") for v in (0, -1, 0.05, 10001)),
+        *(fermentable(amount_g=v) for v in (0, -1, 10_000_001)),
+        *(hop(amount_g=v) for v in (0, -1, 100_001)),
+        *(hop(boil_time_min=v) for v in (0, -1, 601)),
+        *(fermentable(color_lovibond=v) for v in (-1, 2001)),
         *(_recipe(brewhouse_efficiency_pct=v) for v in (-1, 101)),
         *(yeast(attenuation_pct=v) for v in (-1, 101)),
-        fermentable(yield_pct=101),
-        hop(alpha_acid_pct=101),
+        *(fermentable(yield_pct=v) for v in (-1, 101)),
+        *(hop(alpha_acid_pct=v) for v in (-1, 101)),
         _recipe(fermentable_additions=[]),
         without("fermentable_additions"),
         _recipe(fermentable_additions=[_fermentable(100, 80, 2)] * 31),

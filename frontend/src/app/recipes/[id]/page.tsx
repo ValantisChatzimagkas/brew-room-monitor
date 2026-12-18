@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApi, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
-import { FERMENTABLE_TYPE_LABEL, formatAmount, formatRecipeNumbers } from "@/lib/recipe";
+import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers } from "@/lib/recipe";
 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
@@ -44,12 +44,12 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
         ))}
       </dl>
       <div className="text-sm">
-        <p>Batch volume: {recipe.volume_l} L</p>
+        <p>Batch volume: {formatInput(recipe.volume_l)} L</p>
         {/* Optional in the generated type (the field has a default), though the API always sends it. */}
-        {typeof recipe.boil_volume_l === "number" && <p>Boil volume: {recipe.boil_volume_l} L</p>}
-        <p>Brewhouse efficiency: {recipe.brewhouse_efficiency_pct} %</p>
+        {typeof recipe.boil_volume_l === "number" && <p>Boil volume: {formatInput(recipe.boil_volume_l)} L</p>}
+        <p>Brewhouse efficiency: {formatInput(recipe.brewhouse_efficiency_pct)} %</p>
         <p>
-          Yeast: {recipe.yeast.name} · {recipe.yeast.attenuation_pct} % attenuation
+          Yeast: {recipe.yeast.name} · {formatInput(recipe.yeast.attenuation_pct)} % attenuation
         </p>
       </div>
       <section className="mt-8">
@@ -83,8 +83,8 @@ function Fermentables({ additions }: { additions: RecipeDetail["fermentable_addi
             <TableCell>{f.name}</TableCell>
             <TableCell>{FERMENTABLE_TYPE_LABEL[f.type]}</TableCell>
             <TableCell className="text-right tabular-nums">{formatAmount(f.amount_g)}</TableCell>
-            <TableCell className="text-right tabular-nums">{f.color_lovibond} °L</TableCell>
-            <TableCell className="text-right tabular-nums">{f.yield_pct} %</TableCell>
+            <TableCell className="text-right tabular-nums">{formatInput(f.color_lovibond)} °L</TableCell>
+            <TableCell className="text-right tabular-nums">{formatInput(f.yield_pct)} %</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -109,8 +109,8 @@ function Hops({ additions }: { additions: NonNullable<RecipeDetail["hop_addition
           <TableRow key={i}>
             <TableCell>{h.name}</TableCell>
             <TableCell className="text-right tabular-nums">{formatAmount(h.amount_g)}</TableCell>
-            <TableCell className="text-right tabular-nums">{h.alpha_acid_pct} %</TableCell>
-            <TableCell className="text-right tabular-nums">{h.boil_time_min} min</TableCell>
+            <TableCell className="text-right tabular-nums">{formatInput(h.alpha_acid_pct)} %</TableCell>
+            <TableCell className="text-right tabular-nums">{formatInput(h.boil_time_min)} min</TableCell>
           </TableRow>
         ))}
       </TableBody>

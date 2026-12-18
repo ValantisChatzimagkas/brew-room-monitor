@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApi } from "@/lib/api/client";
+import { formatInput } from "@/lib/recipe";
 import { formatAge } from "@/lib/time";
 
 // The route's max; an older recipe beyond it is not listed.
@@ -53,7 +54,7 @@ async function RecipeList() {
                   {r.name}
                 </Link>
               </TableCell>
-              <TableCell>{r.volume_l} L</TableCell>
+              <TableCell>{formatInput(r.volume_l)} L</TableCell>
               <TableCell>{formatAge(new Date(r.created_at), now)}</TableCell>
             </TableRow>
           ))}

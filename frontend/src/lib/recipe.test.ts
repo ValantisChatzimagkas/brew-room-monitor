@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAmount, formatRecipeNumbers } from "./recipe";
+import { formatAmount, formatInput, formatRecipeNumbers } from "./recipe";
 
 describe("formatRecipeNumbers", () => {
   it("rounds each number the way a brewer reads it, in brewing order", () => {
@@ -19,9 +19,20 @@ describe("formatAmount", () => {
   it.each([
     [14.17, "14.2 g"],
     [999, "999 g"],
+    [999.96, "1.00 kg"],
     [1000, "1.00 kg"],
     [2721.55, "2.72 kg"],
   ])("%d g", (amount_g, shown) => {
     expect(formatAmount(amount_g)).toBe(shown);
+  });
+});
+
+describe("formatInput", () => {
+  it.each([
+    [20, "20"],
+    [18.92705892, "18.93"],
+    [86.95652173913044, "86.96"],
+  ])("%d", (value, shown) => {
+    expect(formatInput(value)).toBe(shown);
   });
 });

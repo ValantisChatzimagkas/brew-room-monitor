@@ -23,8 +23,14 @@ export function formatRecipeNumbers(numbers: RecipeDetail["numbers"]): { label: 
   ];
 }
 
+/** A recipe's own value, to at most 2 decimals: a converted one (5 gal in L) has many more. */
+export function formatInput(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
 /** An ingredient's weight: grams to one decimal below 1 kg, else kilograms. */
 export function formatAmount(amount_g: number): string {
-  if (amount_g < 1000) return `${Math.round(amount_g * 10) / 10} g`;
+  const grams = Math.round(amount_g * 10) / 10; // rounded first: 999.96 g is 1 kg
+  if (grams < 1000) return `${grams} g`;
   return `${(amount_g / 1000).toFixed(2)} kg`;
 }
