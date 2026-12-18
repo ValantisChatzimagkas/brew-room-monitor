@@ -266,3 +266,26 @@ def test_other_users_recipe_is_404(
         res = client.get(url, headers=headers)
         assert res.status_code == 404, url
         assert res.json() == {"detail": "Recipe not found"}
+
+
+def test_list_recipes(
+    client: TestClient, user_headers: dict[str, str], other_user_headers: dict[str, str]
+) -> None:
+    def names(**params: int) -> list[str]:
+        res = client.get("/api/v1/recipes", params=params, headers=user_headers)
+        assert res.status_code == 200, res.text
+        return [r["name"] for r in res.json()]
+
+    assert names() == []
+    for name, headers in (
+        ("first", user_headers),
+        ("second", user_headers),
+        ("bob's", other_user_headers),
+    ):
+        client.post("/api/v1/recipes", json=_recipe(name=name), headers=headers)
+
+    assert names() == ["second", "first"]
+    assert names(limit=1) == ["second"]
+    for limit in (0, 501):
+        res = client.get("/api/v1/recipes", params={"limit": limit}, headers=user_headers)
+        assert res.status_code == 422, limit

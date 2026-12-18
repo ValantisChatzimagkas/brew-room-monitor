@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlmodel import col, select
 
 from app.deps import SessionDep, UserDep, owned
@@ -6,6 +8,16 @@ from app.models import Recipe, RecipeCreate, RecipeDetail, RecipePublic
 from app.services.brewing import recipe_numbers
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
+
+
+@router.get("")
+def list_recipes(
+    session: SessionDep, user: UserDep, limit: Annotated[int, Query(ge=1, le=500)] = 100
+) -> list[RecipePublic]:
+    query = owned(select(Recipe), col(Recipe.owner_id), user)
+    newest_first = (col(Recipe.created_at).desc(), col(Recipe.id).desc())
+    recipes = session.exec(query.order_by(*newest_first).limit(limit)).all()
+    return [RecipePublic.model_validate(recipe) for recipe in recipes]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

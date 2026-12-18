@@ -28,6 +28,7 @@ USER_ROUTES = {
     ("GET", "/api/v1/readings/buckets"),
     ("GET", "/api/v1/batches"),
     ("GET", "/api/v1/batches/{batch_id}"),
+    ("GET", "/api/v1/recipes"),
     ("GET", "/api/v1/recipes/{recipe_id}"),
 }
 # A route listed in no table must reject every token kind.

@@ -17,6 +17,7 @@ export type Metric = components["schemas"]["Metric"];
 export type Batch = components["schemas"]["BatchPublic"];
 export type BatchCreate = components["schemas"]["BatchCreate"];
 export type BatchDetail = components["schemas"]["BatchDetail"];
+export type Recipe = components["schemas"]["RecipePublic"];
 export type Yeast = components["schemas"]["Yeast"];
 export type YeastFit = components["schemas"]["YeastFit"];
 export type TemperatureNote = components["schemas"]["TemperatureNote"];
