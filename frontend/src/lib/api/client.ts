@@ -7,7 +7,7 @@ import createClient from "openapi-fetch";
 
 import { getAuth0, signInPath } from "@/lib/auth0";
 import { findRoom, type NewDevice, type NewDeviceErrors } from "@/lib/devices";
-import { yeastRange, type YeastStatus, yeastStatus } from "@/lib/yeast";
+import { type StrainOption, yeastRange, type YeastStatus, yeastStatus } from "@/lib/yeast";
 
 import type { components, paths } from "./schema";
 
@@ -17,6 +17,7 @@ export type Metric = components["schemas"]["Metric"];
 export type Batch = components["schemas"]["BatchPublic"];
 export type BatchCreate = components["schemas"]["BatchCreate"];
 export type BatchDetail = components["schemas"]["BatchDetail"];
+export type Yeast = components["schemas"]["Yeast"];
 export type YeastFit = components["schemas"]["YeastFit"];
 export type TemperatureNote = components["schemas"]["TemperatureNote"];
 export type ReadingBucket = components["schemas"]["ReadingBucket"];
@@ -75,6 +76,24 @@ export async function listDevices(): Promise<Device[]> {
 /** No GET /devices/{id}: find in `listDevices()`. */
 export async function findDevice(id: number): Promise<Device | undefined> {
   return (await listDevices()).find((d) => d.id === id);
+}
+
+/** The yeast catalog, in its file's order. */
+export async function listYeasts(): Promise<Yeast[]> {
+  const api = await getApi();
+  const yeasts = await api.GET("/api/v1/yeasts");
+  if (yeasts.error) throw new Error("Failed to load data from the API");
+  return yeasts.data;
+}
+
+/** The catalog cut to what the batch form renders. */
+export async function listStrainOptions(): Promise<StrainOption[]> {
+  return (await listYeasts()).map(({ id, name, temperature_min_c, temperature_max_c }) => ({
+    id,
+    name,
+    temperature_min_c,
+    temperature_max_c,
+  }));
 }
 
 /** A batch's yeast status and when its newest temperature reading was taken (`null`: it has none). */

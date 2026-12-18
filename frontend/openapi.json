@@ -925,6 +925,36 @@
           }
         }
       }
+    },
+    "/api/v1/yeasts": {
+      "get": {
+        "tags": [
+          "yeasts"
+        ],
+        "summary": "List Yeasts",
+        "operationId": "list_yeasts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Yeast"
+                  },
+                  "type": "array",
+                  "title": "Response List Yeasts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -990,6 +1020,19 @@
               }
             ],
             "title": "Yeast Max Temperature C"
+          },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
           },
           "device_id": {
             "type": "integer",
@@ -1073,6 +1116,19 @@
               }
             ],
             "title": "Yeast Max Temperature C"
+          },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
           },
           "id": {
             "type": "integer",
@@ -1189,6 +1245,19 @@
             ],
             "title": "Yeast Max Temperature C"
           },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -1302,6 +1371,19 @@
               }
             ],
             "title": "Yeast Max Temperature C"
+          },
+          "yeast_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yeast Id"
           }
         },
         "type": "object",
@@ -1524,6 +1606,20 @@
         },
         "type": "object",
         "title": "DeviceUpdate"
+      },
+      "Flocculation": {
+        "type": "string",
+        "enum": [
+          "very low",
+          "low",
+          "medium low",
+          "medium",
+          "medium high",
+          "high",
+          "very high"
+        ],
+        "title": "Flocculation",
+        "description": "BeerJSON's spelling."
       },
       "HTTPValidationError": {
         "properties": {
@@ -1840,6 +1936,175 @@
         ],
         "title": "ValidationError"
       },
+      "Yeast": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id"
+          },
+          "producer": {
+            "type": "string",
+            "title": "Producer"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/YeastType"
+          },
+          "form": {
+            "$ref": "#/components/schemas/YeastForm"
+          },
+          "temperature_min_c": {
+            "type": "number",
+            "maximum": 125.0,
+            "minimum": -40.0,
+            "title": "Temperature Min C"
+          },
+          "temperature_max_c": {
+            "type": "number",
+            "maximum": 125.0,
+            "minimum": -40.0,
+            "title": "Temperature Max C"
+          },
+          "attenuation_min_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Attenuation Min Pct"
+          },
+          "attenuation_max_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Attenuation Max Pct"
+          },
+          "flocculation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Flocculation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alcohol_tolerance_min_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Tolerance Min Pct"
+          },
+          "alcohol_tolerance_max_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol Tolerance Max Pct"
+          },
+          "pof": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pof"
+          },
+          "sta1": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sta1"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Notes"
+          },
+          "best_for": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Best For"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          },
+          "source_checked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Source Checked On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "producer",
+          "product_id",
+          "name",
+          "type",
+          "form",
+          "temperature_min_c",
+          "temperature_max_c",
+          "attenuation_min_pct",
+          "attenuation_max_pct",
+          "flocculation",
+          "alcohol_tolerance_min_pct",
+          "alcohol_tolerance_max_pct",
+          "pof",
+          "sta1",
+          "notes",
+          "best_for",
+          "source_url",
+          "source_checked_on"
+        ],
+        "title": "Yeast",
+        "description": "One strain of the read-only catalog (`app/catalog/yeasts.json`). Not a table.\n\nNo field has a default, so the file states every `null`."
+      },
       "YeastFit": {
         "properties": {
           "below_s": {
@@ -1863,6 +2128,24 @@
         ],
         "title": "YeastFit",
         "description": "Whole seconds the batch's temperature_c readings spent below, inside, above its yeast range.\n\nEach reading spans until the next one in the window, capped at 1 h; the newest counts zero.\nBounds are inside."
+      },
+      "YeastForm": {
+        "type": "string",
+        "enum": [
+          "dry",
+          "liquid"
+        ],
+        "title": "YeastForm"
+      },
+      "YeastType": {
+        "type": "string",
+        "enum": [
+          "ale",
+          "lager",
+          "wheat",
+          "kveik"
+        ],
+        "title": "YeastType"
       }
     },
     "securitySchemes": {

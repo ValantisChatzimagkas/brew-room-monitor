@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { BatchDetail } from "./api/client";
 import { formatValue } from "./metrics";
 import { formatDuration, STALE_AFTER_MS } from "./time";
-import { byAttention, noteText, type YeastStatus, yeastPosition, yeastSplit, yeastStatus } from "./yeast";
+import {
+  byAttention,
+  knownStrainId,
+  noteText,
+  pickStrain,
+  renameYeast,
+  type YeastStatus,
+  yeastPosition,
+  yeastSplit,
+  yeastStatus,
+} from "./yeast";
 
 describe("yeastSplit", () => {
   it.each([
@@ -106,5 +116,31 @@ describe("noteText", () => {
 
   it.each(["early_hot", "sharp_drop"] as const)("%s without delta_c throws (broken contract)", (code) => {
     expect(() => noteText({ code, duration_s: 3600, delta_c: null }, range)).toThrow();
+  });
+});
+
+describe("strain picking", () => {
+  const us05 = { id: "fermentis-us-05", name: "SafAle US-05", temperature_min_c: 18, temperature_max_c: 26 };
+  const typed = { yeastId: "", yeastName: "house", yeastMin: "17", yeastMax: "21" };
+  const picked = { yeastId: "fermentis-us-05", yeastName: "SafAle US-05", yeastMin: "18", yeastMax: "26" };
+
+  it("picking a strain fills all four fields", () => {
+    expect(pickStrain(typed, us05)).toEqual(picked);
+  });
+
+  it("picking no strain drops the link and keeps what is typed", () => {
+    expect(pickStrain(picked, undefined)).toEqual({ ...picked, yeastId: "" });
+  });
+
+  it("renaming the yeast drops the link", () => {
+    expect(renameYeast(picked, "mine")).toEqual({ ...picked, yeastId: "", yeastName: "mine" });
+  });
+
+  it.each([
+    ["listed", "fermentis-us-05", "fermentis-us-05"],
+    ["no longer listed", "gone", ""],
+    ["none stored", null, ""],
+  ])("a stored strain id %s", (_, id, expected) => {
+    expect(knownStrainId([us05], id)).toBe(expected);
   });
 });

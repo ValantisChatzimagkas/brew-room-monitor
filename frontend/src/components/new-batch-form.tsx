@@ -9,18 +9,17 @@ import { useHydrated } from "@/components/local-date-time";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { localInputToUtc, toLocalInput } from "@/lib/time";
+import { pickStrain, renameYeast, type StrainOption, type YeastFields } from "@/lib/yeast";
 
 /** A stored batch's editable fields; `startedAt` is UTC ISO, the others are input values. */
 export type EditableBatch = {
   id: number;
   name: string;
   startedAt: string;
-  yeastName: string;
-  yeastMin: string;
-  yeastMax: string;
-};
-type Props = { deviceId: number } | { batch: EditableBatch };
+} & YeastFields;
+type Props = { strains: StrainOption[] } & ({ deviceId: number } | { batch: EditableBatch });
 
 /**
  * Form for a new batch on a device, its start time defaulting to now, or, given `batch`, for editing that
@@ -37,9 +36,12 @@ function HydratedForm(props: Props) {
   const batch = "batch" in props ? props.batch : null;
   const [name, setName] = useState(batch?.name ?? "");
   const [start, setStart] = useState(() => toLocalInput(batch ? new Date(batch.startedAt) : new Date()));
-  const [yeastName, setYeastName] = useState(batch?.yeastName ?? "");
-  const [yeastMin, setYeastMin] = useState(batch?.yeastMin ?? "");
-  const [yeastMax, setYeastMax] = useState(batch?.yeastMax ?? "");
+  const [yeast, setYeast] = useState<YeastFields>({
+    yeastId: batch?.yeastId ?? "",
+    yeastName: batch?.yeastName ?? "",
+    yeastMin: batch?.yeastMin ?? "",
+    yeastMax: batch?.yeastMax ?? "",
+  });
   const [startError, setStartError] = useState<string | null>(null);
   const action = "batch" in props ? editBatch.bind(null, props.batch.id) : startBatch.bind(null, props.deviceId);
   const [state, formAction, pending] = useActionState(action, { errors: {}, conflict: null });
@@ -56,7 +58,7 @@ function HydratedForm(props: Props) {
     event.preventDefault();
     const utc = localInputToUtc(start);
     setStartError(utc === null ? "Enter a valid start time." : null);
-    if (utc !== null) startTransition(() => formAction({ name, startedAt: utc, yeastName, yeastMin, yeastMax }));
+    if (utc !== null) startTransition(() => formAction({ name, startedAt: utc, ...yeast }));
   }
 
   return (
@@ -89,13 +91,30 @@ function HydratedForm(props: Props) {
           </FieldError>
         )}
       </Field>
+      <Field>
+        <FieldLabel htmlFor="batch-strain">Yeast strain (optional)</FieldLabel>
+        <NativeSelect
+          id="batch-strain"
+          value={yeast.yeastId}
+          onChange={(e) => setYeast(pickStrain(yeast, props.strains.find((s) => s.id === e.target.value)))}
+          aria-describedby="batch-strain-help"
+        >
+          <NativeSelectOption value="">Not from the catalog</NativeSelectOption>
+          {props.strains.map((s) => (
+            <NativeSelectOption key={s.id} value={s.id}>
+              {s.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FieldDescription id="batch-strain-help">Fills in the yeast name and range. You can change them.</FieldDescription>
+      </Field>
       <Field data-invalid={errors.yeastName !== undefined || undefined}>
         <FieldLabel htmlFor="batch-yeast">Yeast (optional)</FieldLabel>
         <Input
           id="batch-yeast"
-          value={yeastName}
+          value={yeast.yeastName}
           maxLength={64}
-          onChange={(e) => setYeastName(e.target.value)}
+          onChange={(e) => setYeast(renameYeast(yeast, e.target.value))}
           aria-invalid={errors.yeastName !== undefined || undefined}
         />
         <FieldError>{errors.yeastName}</FieldError>
@@ -111,8 +130,8 @@ function HydratedForm(props: Props) {
               type="number"
               step="any"
               inputMode="decimal"
-              value={yeastMin}
-              onChange={(e) => setYeastMin(e.target.value)}
+              value={yeast.yeastMin}
+              onChange={(e) => setYeast({ ...yeast, yeastMin: e.target.value })}
               aria-invalid={errors.yeastMin !== undefined || undefined}
             />
             <FieldError>{errors.yeastMin}</FieldError>
@@ -124,8 +143,8 @@ function HydratedForm(props: Props) {
               type="number"
               step="any"
               inputMode="decimal"
-              value={yeastMax}
-              onChange={(e) => setYeastMax(e.target.value)}
+              value={yeast.yeastMax}
+              onChange={(e) => setYeast({ ...yeast, yeastMax: e.target.value })}
               aria-invalid={errors.yeastMax !== undefined || undefined}
             />
             <FieldError>{errors.yeastMax}</FieldError>

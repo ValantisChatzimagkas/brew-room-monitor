@@ -14,7 +14,7 @@ import { MetricChart } from "@/components/metric-chart";
 import { ToggleLink } from "@/components/toggle-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { findDevice, getApi } from "@/lib/api/client";
+import { findDevice, getApi, listYeasts } from "@/lib/api/client";
 import {
   autoBucket,
   BATCH_PERIODS,
@@ -75,8 +75,10 @@ async function BatchDetailView({
   const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
   const href = (p: BatchPeriod, g: Granularity) => `/batches/${id}?period=${p}&granularity=${g}`;
-  const [device, results] = await Promise.all([
+  const [device, strain, results] = await Promise.all([
     findDevice(batch.device_id),
+    // An id the catalog no longer lists shows like a typed yeast.
+    batch.yeast_id ? listYeasts().then((all) => all.find((s) => s.id === batch.yeast_id)) : undefined,
     Promise.all(
       inMetricOrder(batch.metrics).map(async ({ metric }) => {
         const buckets = await api.GET("/api/v1/readings/buckets", {
@@ -184,7 +186,7 @@ async function BatchDetailView({
         </>
       )}
       <div className="mt-6">
-        <BatchYeast batch={batch} />
+        <BatchYeast batch={batch} strain={strain} />
         {range && <BatchNotes notes={batch.notes} range={range} ambient={device?.kind === "ambient"} />}
       </div>
       {batch.metrics.length > 0 && (

@@ -227,6 +227,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/yeasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Yeasts */
+        get: operations["list_yeasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -246,6 +263,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Device Id */
             device_id: number;
             /** Started At */
@@ -263,6 +282,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Id */
             id: number;
             /** Device Id */
@@ -292,6 +313,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
             /** Id */
             id: number;
             /** Device Id */
@@ -318,6 +341,8 @@ export interface components {
             yeast_min_temperature_c?: number | null;
             /** Yeast Max Temperature C */
             yeast_max_temperature_c?: number | null;
+            /** Yeast Id */
+            yeast_id?: string | null;
         };
         /**
          * BucketSize
@@ -383,6 +408,12 @@ export interface components {
             /** Location Id */
             location_id?: number | null;
         };
+        /**
+         * Flocculation
+         * @description BeerJSON's spelling.
+         * @enum {string}
+         */
+        Flocculation: "very low" | "low" | "medium low" | "medium" | "medium high" | "high" | "very high";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -508,6 +539,55 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * Yeast
+         * @description One strain of the read-only catalog (`app/catalog/yeasts.json`). Not a table.
+         *
+         *     No field has a default, so the file states every `null`.
+         */
+        Yeast: {
+            /** Id */
+            id: string;
+            /** Producer */
+            producer: string;
+            /** Product Id */
+            product_id: string | null;
+            /** Name */
+            name: string;
+            type: components["schemas"]["YeastType"];
+            form: components["schemas"]["YeastForm"];
+            /** Temperature Min C */
+            temperature_min_c: number;
+            /** Temperature Max C */
+            temperature_max_c: number;
+            /** Attenuation Min Pct */
+            attenuation_min_pct: number;
+            /** Attenuation Max Pct */
+            attenuation_max_pct: number;
+            flocculation: components["schemas"]["Flocculation"] | null;
+            /** Alcohol Tolerance Min Pct */
+            alcohol_tolerance_min_pct: number | null;
+            /** Alcohol Tolerance Max Pct */
+            alcohol_tolerance_max_pct: number | null;
+            /** Pof */
+            pof: boolean | null;
+            /** Sta1 */
+            sta1: boolean | null;
+            /** Notes */
+            notes: string;
+            /** Best For */
+            best_for: string[];
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /**
+             * Source Checked On
+             * Format: date
+             */
+            source_checked_on: string;
+        };
+        /**
          * YeastFit
          * @description Whole seconds the batch's temperature_c readings spent below, inside, above its yeast range.
          *
@@ -522,6 +602,16 @@ export interface components {
             /** Above S */
             above_s: number;
         };
+        /**
+         * YeastForm
+         * @enum {string}
+         */
+        YeastForm: "dry" | "liquid";
+        /**
+         * YeastType
+         * @enum {string}
+         */
+        YeastType: "ale" | "lager" | "wheat" | "kveik";
     };
     responses: never;
     parameters: never;
@@ -1062,6 +1152,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_yeasts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Yeast"][];
                 };
             };
         };

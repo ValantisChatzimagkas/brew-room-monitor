@@ -103,6 +103,8 @@ def test_create_rejects_bad_payloads(
         {**ok, "yeast_name": ""},
         {**ok, "yeast_name": "   "},
         {**ok, "yeast_name": "x" * 65},
+        {**ok, "yeast_id": "nope"},  # not in the catalog
+        {**ok, "yeast_id": ""},
     ]
     for body in bad_bodies:
         res = client.post("/api/v1/batches", json=body, headers=user_headers)
@@ -213,6 +215,7 @@ def test_update_rejects_nulls_and_unknown_id(
         {"yeast_min_temperature_c": None},  # half-set range
         {"yeast_max_temperature_c": 130},
         {"yeast_name": ""},
+        {"yeast_id": "nope"},
     ):
         res = client.patch(f"/api/v1/batches/{batch_id}", json=changes, headers=user_headers)
         assert res.status_code == 422, changes
@@ -254,6 +257,42 @@ def test_revoked_device_cannot_open_a_batch(
     assert client.post(f"{device_path}/rotate", headers=user_headers).status_code == 200
     method, path, body = start
     assert client.request(method, path, json=body, headers=user_headers).status_code == 201
+
+
+def test_batch_keeps_its_own_copy_of_a_strain(
+    client: TestClient, user_headers: dict[str, str], make_device: MakeDevice
+) -> None:
+    device_id, _ = make_device("vessel-a")
+    fields = ("yeast_id", "yeast_name", "yeast_min_temperature_c", "yeast_max_temperature_c")
+
+    def yeast(body: dict[str, Any]) -> tuple[object, ...]:
+        return tuple(body[field] for field in fields)
+
+    def create(**body: object) -> Any:
+        res = client.post(
+            "/api/v1/batches",
+            json={"name": "ipa", "device_id": device_id, **body},
+            headers=user_headers,
+        )
+        assert res.status_code == 201
+        return res.json()
+
+    # Name and range differ from the catalog's US-05 (18 to 26): the API stores what it is sent.
+    sent = ("fermentis-us-05", "house US-05", 19, 21)
+    created = create(
+        started_at=JAN_1.isoformat(),
+        ended_at=JAN_5.isoformat(),
+        **dict(zip(fields, sent, strict=True)),
+    )
+    url = f"/api/v1/batches/{created['id']}"
+    assert yeast(client.get(url, headers=user_headers).json()) == sent
+
+    res = client.patch(url, json={"name": "stout"}, headers=user_headers)
+    assert (res.status_code, yeast(res.json())) == (200, sent)
+    res = client.patch(url, json={"yeast_id": None}, headers=user_headers)
+    assert (res.status_code, yeast(res.json())) == (200, (None, *sent[1:]))
+
+    assert yeast(create(yeast_id="fermentis-us-05")) == ("fermentis-us-05", None, None, None)
 
 
 def test_yeast_range_round_trips(
