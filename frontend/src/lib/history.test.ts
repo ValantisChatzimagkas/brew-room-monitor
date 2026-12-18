@@ -192,11 +192,19 @@ describe("endTimeError", () => {
 
 describe("parseNewBatch", () => {
   const now = new Date("2026-01-20T00:00:00Z");
-  const base = { name: "Summer IPA", startedAt: "2026-01-19T08:00:00.000Z", yeastName: "", yeastMin: "", yeastMax: "" };
+  const base = {
+    name: "Summer IPA",
+    startedAt: "2026-01-19T08:00:00.000Z",
+    yeastId: "",
+    yeastName: "",
+    yeastMin: "",
+    yeastMax: "",
+  };
   const body = (over: object = {}) => ({
     body: {
       name: "Summer IPA",
       started_at: "2026-01-19T08:00:00.000Z",
+      yeast_id: null,
       yeast_name: null,
       yeast_min_temperature_c: null,
       yeast_max_temperature_c: null,
@@ -217,6 +225,12 @@ describe("parseNewBatch", () => {
       "min equals max",
       { yeastMin: "18.5", yeastMax: "18.5" },
       body({ yeast_min_temperature_c: 18.5, yeast_max_temperature_c: 18.5 }),
+    ],
+    ["a picked strain", { yeastId: "fermentis-us-05" }, body({ yeast_id: "fermentis-us-05" })],
+    [
+      "strain id of 65 characters",
+      { yeastId: "a".repeat(65) },
+      { errors: { form: "Reload the page and try again." } },
     ],
     ["start at now", { startedAt: "2026-01-20T00:00:00.000Z" }, body({ started_at: "2026-01-20T00:00:00.000Z" })],
     ["start with an offset", { startedAt: "2026-01-19T10:00:00+02:00" }, body({ started_at: "2026-01-19T10:00:00+02:00" })],
@@ -259,6 +273,7 @@ describe("parseNewBatch", () => {
     ["not an object", "Summer IPA"],
     ["null", null],
     ["a field missing", { name: "Summer IPA", startedAt: base.startedAt, yeastName: "", yeastMin: "" }],
+    ["no strain id field", { ...base, yeastId: undefined }],
     ["a field not a string", { ...base, yeastMin: 15 }],
   ])("%s -> reload", (_, input) => {
     expect(parseNewBatch(input, now)).toEqual(reload);

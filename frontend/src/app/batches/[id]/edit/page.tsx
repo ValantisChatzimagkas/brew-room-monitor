@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { NewBatchForm } from "@/components/new-batch-form";
-import { getApi } from "@/lib/api/client";
+import { getApi, listStrainOptions } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
+import { knownStrainId } from "@/lib/yeast";
 
 export default function EditBatchPage({ params }: PageProps<"/batches/[id]/edit">) {
   return (
@@ -28,10 +29,12 @@ async function EditBatch({ params }: Pick<PageProps<"/batches/[id]/edit">, "para
   if (result.error) throw new Error("Failed to load data from the API");
   const batch = result.data;
   const bound = (value: number | null | undefined) => String(value ?? "");
+  const strains = await listStrainOptions();
   const editable = {
     id: batch.id,
     name: batch.name,
     startedAt: batch.started_at,
+    yeastId: knownStrainId(strains, batch.yeast_id),
     yeastName: batch.yeast_name ?? "",
     yeastMin: bound(batch.yeast_min_temperature_c),
     yeastMax: bound(batch.yeast_max_temperature_c),
@@ -45,7 +48,7 @@ async function EditBatch({ params }: Pick<PageProps<"/batches/[id]/edit">, "para
       <h1 className="mb-6 text-2xl font-semibold">Edit batch</h1>
       {/* Cache Components keeps this route's form state across navigations; a new key after a save makes the
           form start from the stored values, not from what it showed before. */}
-      <NewBatchForm key={JSON.stringify(editable)} batch={editable} />
+      <NewBatchForm key={JSON.stringify(editable)} batch={editable} strains={strains} />
     </>
   );
 }

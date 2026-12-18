@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { NewBatchForm } from "@/components/new-batch-form";
-import { findDevice, getApi } from "@/lib/api/client";
+import { findDevice, getApi, listStrainOptions } from "@/lib/api/client";
 import { blockingBatch, parseId } from "@/lib/history";
 
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
@@ -27,6 +27,7 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
   const list = await api.GET("/api/v1/batches", { params: { query: { device_id: id, limit: 500 } } });
   if (list.error) throw new Error("Failed to load data from the API");
   const blocking = blockingBatch(list.data);
+  const strains = await listStrainOptions();
 
   return (
     <>
@@ -44,7 +45,7 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
           is already running on this device.
         </p>
       ) : (
-        <NewBatchForm deviceId={id} />
+        <NewBatchForm deviceId={id} strains={strains} />
       )}
     </>
   );

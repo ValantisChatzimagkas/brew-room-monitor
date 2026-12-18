@@ -1,4 +1,4 @@
-import type { BatchDetail, TemperatureNote, YeastFit } from "@/lib/api/client";
+import type { BatchDetail, TemperatureNote, Yeast, YeastFit } from "@/lib/api/client";
 import { formatValue } from "./metrics";
 import { NO_RECENT_DATA } from "./status";
 import { formatDuration, isStale } from "./time";
@@ -121,3 +121,30 @@ export const NOTE_CAVEATS: readonly string[] = [
 
 export const AMBIENT_CAVEAT =
   "These are room readings: the wort usually runs 2–5 °C warmer than the room in the first days.";
+
+/** What the batch form needs of a catalog strain. */
+export type StrainOption = Pick<Yeast, "id" | "name" | "temperature_min_c" | "temperature_max_c">;
+
+/** The batch form's yeast inputs; `yeastId` is `""` when the yeast isn't from the catalog. */
+export type YeastFields = { yeastId: string; yeastName: string; yeastMin: string; yeastMax: string };
+
+/** A picked strain fills in the name and range; picking none keeps what is typed. */
+export function pickStrain(fields: YeastFields, strain: StrainOption | undefined): YeastFields {
+  if (!strain) return { ...fields, yeastId: "" };
+  return {
+    yeastId: strain.id,
+    yeastName: strain.name,
+    yeastMin: String(strain.temperature_min_c),
+    yeastMax: String(strain.temperature_max_c),
+  };
+}
+
+/** A renamed yeast is no longer the catalog's strain. Editing the range keeps the link. */
+export function renameYeast(fields: YeastFields, yeastName: string): YeastFields {
+  return { ...fields, yeastId: "", yeastName };
+}
+
+/** A stored strain id the form can select; `""` if the catalog no longer lists it, so the batch still saves. */
+export function knownStrainId(strains: readonly StrainOption[], id: string | null | undefined): string {
+  return strains.find((s) => s.id === id)?.id ?? "";
+}

@@ -131,13 +131,13 @@ export function endTimeError(endedAtIso: string, startedAtIso: string, now: Date
   return null;
 }
 
-export const NEW_BATCH_FIELDS = ["name", "startedAt", "yeastName", "yeastMin", "yeastMax"] as const;
+export const NEW_BATCH_FIELDS = ["name", "startedAt", "yeastId", "yeastName", "yeastMin", "yeastMax"] as const;
 export type NewBatchField = (typeof NEW_BATCH_FIELDS)[number];
 /** `startedAt` is the UTC ISO string from `localInputToUtc`; the others are raw input values. */
 export type NewBatchInput = Record<NewBatchField, string>;
 export type NewBatchErrors = Partial<Record<NewBatchField | "form", string>>;
 
-/** `BatchBase` caps `name` and `yeast_name` at 64 characters. */
+/** `BatchBase` caps `name`, `yeast_name` and `yeast_id` at 64 characters. */
 export const NAME_MAX = 64;
 
 /** A form's input from a Server Action: an object whose own `fields` are all strings. */
@@ -181,6 +181,8 @@ export function parseNewBatch(
 
   const yeastName = input.yeastName.trim();
   if (yeastName.length > NAME_MAX) errors.yeastName = "Keep the yeast name to 64 characters.";
+  // The select can't send a longer id, so this is a stale or hand-built form.
+  if (input.yeastId.length > NAME_MAX) errors.form = "Reload the page and try again.";
 
   const min = parseBound(input.yeastMin);
   const max = parseBound(input.yeastMax);
@@ -198,6 +200,7 @@ export function parseNewBatch(
     body: {
       name,
       started_at: input.startedAt,
+      yeast_id: input.yeastId === "" ? null : input.yeastId,
       yeast_name: yeastName === "" ? null : yeastName,
       yeast_min_temperature_c: min,
       yeast_max_temperature_c: max,

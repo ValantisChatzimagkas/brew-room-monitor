@@ -43,7 +43,7 @@ export async function startBatch(deviceId: number, _prev: NewBatchState, input: 
   if (saved.response.status === 422) {
     return {
       errors: {
-        form: "The API refused these values. Check the yeast temperatures (−40 to 125 °C) and the start time.",
+        form: "The API refused these values. Check the yeast strain, temperatures (−40 to 125 °C) and the start time.",
       },
       conflict: null,
     };
