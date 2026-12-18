@@ -33,7 +33,9 @@ function Inner({ deviceId, deviceName, onDone }: { deviceId: number; deviceName:
           >
             How to flash it
           </a>
-          <Button onClick={onDone}>Done</Button>
+          <Button variant="outline" onClick={onDone}>
+            Done
+          </Button>
         </div>
       </div>
     );
@@ -54,7 +56,7 @@ function Inner({ deviceId, deviceName, onDone }: { deviceId: number; deviceName:
         token.
       </p>
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="destructive" disabled={pending}>
           Re-key device
         </Button>
         <Button type="button" variant="outline" onClick={() => setOpen(false)}>

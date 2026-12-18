@@ -8,6 +8,7 @@ import { BatchTable } from "@/components/batch-table";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PartialNotice } from "@/components/partial-notice";
+import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { WaitingForReading } from "@/components/waiting-for-reading";
@@ -113,14 +114,9 @@ async function DeviceDetail({
       </header>
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
-          <Link
-            key={r}
-            href={`/devices/${id}?range=${r}`}
-            aria-current={r === range ? "page" : undefined}
-            className={buttonVariants({ variant: r === range ? "default" : "outline", size: "sm" })}
-          >
+          <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>
             {r}
-          </Link>
+          </ToggleLink>
         ))}
       </nav>
       {waiting ? (
