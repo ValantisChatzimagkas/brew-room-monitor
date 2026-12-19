@@ -261,6 +261,10 @@ class FakeModel:
         self.error_status: int | None = None  # answer with this status instead of streaming
         self.stream_error = False  # an `error` event after the text
         self.drop_connection = False  # promise more bytes than are sent: a transport error
+        # One scripted turn per request, then the answer above. A turn may hold "tools"
+        # (`(name, input)` calls), "deltas" (its text), "stop_reason", "error_status" and
+        # "stream_error"; the last three default to the attributes above.
+        self.turns: list[dict[str, Any]] = []
         model = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -274,9 +278,11 @@ class FakeModel:
                     "type": "error",
                     "error": {"type": "api_error", "message": f"failed for {key}"},
                 }
-                if model.error_status:
+                turn = model.turns.pop(0) if model.turns else {}
+                error_status = turn.get("error_status", model.error_status)
+                if error_status:
                     payload = json.dumps(error).encode()
-                    self.send_response(model.error_status)
+                    self.send_response(error_status)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(payload)))
                     self.send_header("x-should-retry", "false")
@@ -289,7 +295,7 @@ class FakeModel:
                 if model.drop_connection:
                     self.send_header("Content-Length", "1000000")
                 self.end_headers()
-                for event in model.events(error):
+                for event in model.events(turn, error):
                     data = f"event: {event['type']}\ndata: {json.dumps(event)}\n\n"
                     self.wfile.write(data.encode())
 
@@ -301,28 +307,44 @@ class FakeModel:
         self._thread = threading.Thread(target=self._server.serve_forever)
         self._thread.start()
 
-    def events(self, error: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    def events(self, turn: dict[str, Any], error: dict[str, Any]) -> Iterator[dict[str, Any]]:
         usage = {"input_tokens": 1, "output_tokens": 1}
         message = {"id": "msg_1", "type": "message", "role": "assistant", "model": "fake"}
         yield {
             "type": "message_start",
             "message": {**message, "content": [], "stop_reason": None, "usage": usage},
         }
+        calls = turn.get("tools", [])
         # Thinking comes first and must not reach the brewer.
-        blocks = [("thinking", ["private reasoning"]), ("text", self.deltas)]
-        for index, (kind, deltas) in enumerate(blocks):
-            start = {"type": kind, kind: ""}
+        thinking = [
+            {"type": "thinking_delta", "thinking": "private reasoning"},
+            {"type": "signature_delta", "signature": "sig"},
+        ]
+        blocks: list[tuple[dict[str, Any], list[dict[str, str]]]] = [
+            ({"type": "thinking", "thinking": "", "signature": ""}, thinking)
+        ]
+        if deltas := turn.get("deltas", [] if calls else self.deltas):
+            pieces = [{"type": "text_delta", "text": delta} for delta in deltas]
+            blocks.append(({"type": "text", "text": ""}, pieces))
+        for number, (name, arguments) in enumerate(calls):
+            call_id = f"toolu_{len(self.requests)}_{number}"
+            raw = json.dumps(arguments)
+            pieces = [
+                {"type": "input_json_delta", "partial_json": part} for part in (raw[:5], raw[5:])
+            ]
+            blocks.append(({"type": "tool_use", "id": call_id, "name": name, "input": {}}, pieces))
+        for index, (start, pieces) in enumerate(blocks):
             yield {"type": "content_block_start", "index": index, "content_block": start}
-            for delta in deltas:
-                piece = {"type": f"{kind}_delta", kind: delta}
+            for piece in pieces:
                 yield {"type": "content_block_delta", "index": index, "delta": piece}
-            if kind == "text" and self.stream_error:
+            if start["type"] == "text" and turn.get("stream_error", self.stream_error):
                 yield error
                 return
             yield {"type": "content_block_stop", "index": index}
-        if self.stop_reason is None:
+        stop_reason = turn.get("stop_reason", "tool_use" if calls else self.stop_reason)
+        if stop_reason is None:
             return
-        stop = {"stop_reason": self.stop_reason, "stop_sequence": None}
+        stop = {"stop_reason": stop_reason, "stop_sequence": None}
         yield {"type": "message_delta", "delta": stop, "usage": usage}
         yield {"type": "message_stop"}
 
