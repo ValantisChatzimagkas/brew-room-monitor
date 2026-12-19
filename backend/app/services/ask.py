@@ -13,7 +13,7 @@ from typing import Any
 import anthropic
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
-from app.models import AskTurn, BatchDetail, DeviceKind, Metric, NoteCode
+from app.models import AskTurn, Batch, BatchDetail, DeviceKind, Metric, NoteCode
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
     EARLY_PHASE,
@@ -36,6 +36,8 @@ SYSTEM_PROMPT = (
     "Take facts from the summary and lookup results only, and say when they lack what you need. "
     "To see what happened in a period, use get_readings: hours count from the batch's start, so "
     "day 2 is hours 24 to 48. "
+    "To compare with earlier batches, call list_earlier_batches first, then look up the ones you "
+    "need, and call each batch by its name, not its number. "
     'Advice is a possibility, not a diagnosis: say "may" and what would confirm it. '
     "Temperature never shows that fermentation has finished; gravity does. "
     'If the sensor is "room air", the wort usually runs 2–5 °C warmer than the room in the first '
@@ -74,7 +76,9 @@ class ReadingsLookup(BaseModel):
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
-    batch: int = Field(0, ge=0, le=20, description="0 is this batch")
+    batch: int = Field(
+        0, ge=0, le=20, description="0 is this batch; others come from list_earlier_batches"
+    )
     metric: Metric
     start_hour: float = Field(ge=0, le=_MAX_HOUR, description="Hours since the batch's start")
     end_hour: float = Field(le=_MAX_HOUR, description="Hours since the start, itself excluded")
@@ -87,13 +91,35 @@ class ReadingsLookup(BaseModel):
         return end
 
 
+class SummaryLookup(BaseModel):
+    """The model's input to `get_batch_summary`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    batch: int = Field(
+        ge=0, le=20, description="0 is this batch; others come from list_earlier_batches"
+    )
+
+
 LOOKUP_TOOLS = [
+    {
+        "name": "list_earlier_batches",
+        "description": "The brewer's batches started before this one, newest first, at most 20. "
+        "`batch` is the number the other lookups take.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "get_batch_summary",
+        "description": "One batch's summary, as given for this batch: yeast range and time "
+        "against it, temperature notes and statistics per metric.",
+        "input_schema": SummaryLookup.model_json_schema(),
+    },
     {
         "name": "get_readings",
         "description": "Average, min and max of one metric over a period of a batch, in time "
         "buckets. `hour` in the result is a bucket's start, in hours since the batch's start.",
         "input_schema": ReadingsLookup.model_json_schema(),
-    }
+    },
 ]
 
 # (tool name, the model's input) to the result as JSON; raises LookupFailed.
@@ -144,6 +170,27 @@ def batch_context(detail: BatchDetail, device_kind: DeviceKind, now: datetime) -
         ],
     }
     return json.dumps(summary, ensure_ascii=False)
+
+
+def earlier_batches_context(
+    earlier: Sequence[tuple[Batch, DeviceKind]], this: Batch, now: datetime
+) -> str:
+    """Earlier batches as the model sees them: numbered by their place in `earlier`, no ids."""
+    batches = [
+        {
+            "batch": number,
+            "batch_name": batch.name,
+            "yeast_name": batch.yeast_name,
+            "sensor": _sensor(kind),
+            "running": batch.ended_at is None,
+            "started_days_before_this_one": round(
+                (this.started_at - batch.started_at) / timedelta(days=1), 1
+            ),
+            "duration_hours": _hours((batch.ended_at or now) - batch.started_at),
+        }
+        for number, (batch, kind) in enumerate(earlier, start=1)
+    ]
+    return json.dumps({"batches": batches}, ensure_ascii=False)
 
 
 def request_params(
