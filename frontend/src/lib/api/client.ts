@@ -20,6 +20,7 @@ export type BatchDetail = components["schemas"]["BatchDetail"];
 export type RecipeDetail = components["schemas"]["RecipeDetail"];
 export type FermentableType = components["schemas"]["FermentableType"];
 export type Yeast = components["schemas"]["Yeast"];
+export type Hop = components["schemas"]["Hop"];
 export type YeastFit = components["schemas"]["YeastFit"];
 export type TemperatureNote = components["schemas"]["TemperatureNote"];
 export type ReadingBucket = components["schemas"]["ReadingBucket"];
@@ -86,6 +87,14 @@ export async function listYeasts(): Promise<Yeast[]> {
   const yeasts = await api.GET("/api/v1/yeasts");
   if (yeasts.error) throw new Error("Failed to load data from the API");
   return yeasts.data;
+}
+
+/** The hop catalog, in its file's order. */
+export async function listHops(): Promise<Hop[]> {
+  const api = await getApi();
+  const hops = await api.GET("/api/v1/hops");
+  if (hops.error) throw new Error("Failed to load data from the API");
+  return hops.data;
 }
 
 /** The catalog cut to what the batch form renders. */

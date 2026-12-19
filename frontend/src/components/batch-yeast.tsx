@@ -1,3 +1,4 @@
+import { CatalogNotes } from "@/components/catalog-notes";
 import type { BatchDetail, Yeast } from "@/lib/api/client";
 import { formatDuration } from "@/lib/time";
 import { formatYeastRange, yeastRange, yeastSplit } from "@/lib/yeast";
@@ -31,11 +32,12 @@ function AboutStrain({ strain }: { strain: Yeast }) {
   return (
     <div className="mt-3 max-w-prose">
       <h2 className="font-medium">About {strain.name}</h2>
-      <p>{strain.notes}</p>
-      <p className="text-muted-foreground">Styles: {strain.best_for.join(", ")}</p>
-      <a href={strain.source_url} target="_blank" rel="noreferrer" className="underline">
-        Source: {strain.producer}
-      </a>
+      <CatalogNotes
+        notes={strain.notes}
+        styles={strain.best_for}
+        sourceUrl={strain.source_url}
+        sourceLabel={strain.producer}
+      />
     </div>
   );
 }
