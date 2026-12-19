@@ -36,6 +36,7 @@ from app.models import (
 )
 from app.services.ask import (
     DEFAULT_ASK_MODEL,
+    MAX_EARLIER_BATCHES,
     LookupFailed,
     ModelUnavailable,
     ReadingsLookup,
@@ -67,8 +68,6 @@ _EARLIEST = datetime(2000, 1, 1, tzinfo=UTC)
 _READING_SPAN_CAP = timedelta(hours=1)
 # Rows one of Ask's readings lookups may return.
 _MAX_LOOKUP_BUCKETS = 50
-# Batches Ask can compare with; the lookup inputs' `batch` goes up to this.
-_MAX_EARLIER_BATCHES = 20
 
 
 @router.get("")
@@ -199,7 +198,7 @@ def _earlier_batches(session: Session, batch: Batch, user: User) -> list[tuple[B
         # A zero-length batch voids a mistake: nothing was brewed.
         .where(started_at < batch.started_at, or_(ended_at.is_(None), ended_at > started_at))
         .order_by(started_at.desc(), col(Batch.id).desc())
-        .limit(_MAX_EARLIER_BATCHES)
+        .limit(MAX_EARLIER_BATCHES)
         .add_columns(col(Device.kind))
     )
     return [(row, kind) for row, kind in session.execute(query).all()]

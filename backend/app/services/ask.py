@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_ASK_MODEL = "claude-sonnet-5-5"  # provisional until the model comparison (SOL-152)
 MAX_ANSWER_TOKENS = 4096  # per model turn
 MAX_LOOKUPS = 6  # tool calls per answer, failed ones included
+MAX_EARLIER_BATCHES = 20  # what Ask can compare with, and the highest `batch` number
 _TIMEOUT_S = 60.0
 # Far beyond any brew, and small enough that start + hours never leaves datetime's range.
 _MAX_HOUR = 250_000
@@ -77,7 +78,10 @@ class ReadingsLookup(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     batch: int = Field(
-        0, ge=0, le=20, description="0 is this batch; others come from list_earlier_batches"
+        0,
+        ge=0,
+        le=MAX_EARLIER_BATCHES,
+        description="0 is this batch; others come from list_earlier_batches",
     )
     metric: Metric
     start_hour: float = Field(ge=0, le=_MAX_HOUR, description="Hours since the batch's start")
@@ -97,15 +101,17 @@ class SummaryLookup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     batch: int = Field(
-        ge=0, le=20, description="0 is this batch; others come from list_earlier_batches"
+        ge=0,
+        le=MAX_EARLIER_BATCHES,
+        description="0 is this batch; others come from list_earlier_batches",
     )
 
 
 LOOKUP_TOOLS = [
     {
         "name": "list_earlier_batches",
-        "description": "The brewer's batches started before this one, newest first, at most 20. "
-        "`batch` is the number the other lookups take.",
+        "description": "The brewer's batches started before this one, newest first, at most "
+        f"{MAX_EARLIER_BATCHES}. `batch` is the number the other lookups take.",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
