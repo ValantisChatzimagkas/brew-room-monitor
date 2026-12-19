@@ -553,6 +553,36 @@
         }
       }
     },
+    "/api/v1/hops": {
+      "get": {
+        "tags": [
+          "hops"
+        ],
+        "summary": "List Hops",
+        "operationId": "list_hops",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Hop"
+                  },
+                  "type": "array",
+                  "title": "Response List Hops"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/locations": {
       "get": {
         "tags": [
@@ -1834,6 +1864,168 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Hop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "aliases": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "origin": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Origin"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/HopPurpose"
+          },
+          "alpha_acid_min_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Alpha Acid Min Pct"
+          },
+          "alpha_acid_max_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Alpha Acid Max Pct"
+          },
+          "beta_acid_min_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Acid Min Pct"
+          },
+          "beta_acid_max_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Acid Max Pct"
+          },
+          "total_oil_min_ml_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Oil Min Ml Per 100G"
+          },
+          "total_oil_max_ml_per_100g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Oil Max Ml Per 100G"
+          },
+          "aroma_tags": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Aroma Tags"
+          },
+          "best_for": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Best For"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Notes"
+          },
+          "substitutes": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Substitutes"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          },
+          "source_checked_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Source Checked On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "aliases",
+          "origin",
+          "purpose",
+          "alpha_acid_min_pct",
+          "alpha_acid_max_pct",
+          "beta_acid_min_pct",
+          "beta_acid_max_pct",
+          "total_oil_min_ml_per_100g",
+          "total_oil_max_ml_per_100g",
+          "aroma_tags",
+          "best_for",
+          "notes",
+          "substitutes",
+          "source_url",
+          "source_checked_on"
+        ],
+        "title": "Hop",
+        "description": "One variety of the read-only catalog (`app/catalog/hops.json`). Not a table.\n\nNo field has a default, so the file states every `null`."
+      },
       "HopAddition": {
         "properties": {
           "name": {
@@ -1869,6 +2061,15 @@
           "boil_time_min"
         ],
         "title": "HopAddition"
+      },
+      "HopPurpose": {
+        "type": "string",
+        "enum": [
+          "bittering",
+          "aroma",
+          "dual"
+        ],
+        "title": "HopPurpose"
       },
       "IngestResult": {
         "properties": {

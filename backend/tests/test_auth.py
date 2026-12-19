@@ -13,6 +13,7 @@ EXEMPT_PATHS = {"/health", "/openapi.json", "/docs", "/docs/oauth2-redirect"}
 USER_ROUTES = {
     ("GET", "/api/v1/me"),
     ("GET", "/api/v1/yeasts"),
+    ("GET", "/api/v1/hops"),
     ("POST", "/api/v1/locations"),
     ("POST", "/api/v1/devices"),
     ("PATCH", "/api/v1/devices/{device_id}"),
