@@ -1,0 +1,1049 @@
+[
+  {
+    "id": "citra",
+    "name": "Citra",
+    "aliases": [
+      "HBC 394"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 11,
+    "alpha_acid_max_pct": 13,
+    "beta_acid_min_pct": 3.5,
+    "beta_acid_max_pct": 4.5,
+    "total_oil_min_ml_per_100g": 2.2,
+    "total_oil_max_ml_per_100g": 2.8,
+    "aroma_tags": [
+      "citrus",
+      "tropical fruit",
+      "mango",
+      "lime"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "New England IPA",
+      "American Wheat"
+    ],
+    "notes": "Intense citrus and ripe tropical fruit. Shows best in late kettle, whirlpool and dry-hop additions.",
+    "substitutes": [
+      "Mosaic",
+      "Simcoe",
+      "Galaxy"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/citra/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "columbus",
+    "name": "Columbus",
+    "aliases": [
+      "CTZ"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 15,
+    "alpha_acid_max_pct": 17,
+    "beta_acid_min_pct": 4.5,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 2.5,
+    "total_oil_max_ml_per_100g": 3.5,
+    "aroma_tags": [
+      "resin",
+      "citrus",
+      "herbal",
+      "dank"
+    ],
+    "best_for": [
+      "American IPA",
+      "Double IPA",
+      "American Stout",
+      "Barleywine"
+    ],
+    "notes": "A high-alpha workhorse, used mostly for bittering. Late additions give a pungent, resinous punch.",
+    "substitutes": [
+      "Chinook",
+      "Nugget"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/columbus/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "simcoe",
+    "name": "Simcoe",
+    "aliases": [
+      "YCR 14"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 12,
+    "alpha_acid_max_pct": 14,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 2.0,
+    "total_oil_max_ml_per_100g": 2.5,
+    "aroma_tags": [
+      "pine",
+      "citrus"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "Double IPA"
+    ],
+    "notes": "Pine with a citrus edge and enough alpha to bitter with. A staple of American hoppy beers.",
+    "substitutes": [
+      "Mosaic",
+      "Columbus",
+      "Chinook"
+    ],
+    "source_url": "https://www.johnihaas.com/wp-content/uploads/2015/01/Simcoe.pdf",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "mosaic",
+    "name": "Mosaic",
+    "aliases": [
+      "HBC 369"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 11.5,
+    "alpha_acid_max_pct": 13.5,
+    "beta_acid_min_pct": 3.2,
+    "beta_acid_max_pct": 3.9,
+    "total_oil_min_ml_per_100g": 1,
+    "total_oil_max_ml_per_100g": 1.5,
+    "aroma_tags": [
+      "tropical fruit",
+      "blueberry",
+      "citrus",
+      "pine"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "New England IPA",
+      "Hoppy Lager"
+    ],
+    "notes": "A broad mix of berry, tropical fruit and pine from a daughter of Simcoe. Strong on its own in a single-hop beer.",
+    "substitutes": [
+      "Citra",
+      "Simcoe"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/mosaic/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "centennial",
+    "name": "Centennial",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 9,
+    "alpha_acid_max_pct": 12,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 2.83,
+    "total_oil_max_ml_per_100g": 2.83,
+    "aroma_tags": [
+      "citrus",
+      "floral"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "American Wheat"
+    ],
+    "notes": "Clean citrus and floral aroma with moderate to high bitterness. Works from first addition to dry hop.",
+    "substitutes": [
+      "Cascade",
+      "Chinook",
+      "Columbus"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21507.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "cascade",
+    "name": "Cascade",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 5.1,
+    "alpha_acid_max_pct": 8.5,
+    "beta_acid_min_pct": 4.0,
+    "beta_acid_max_pct": 6.6,
+    "total_oil_min_ml_per_100g": 0.62,
+    "total_oil_max_ml_per_100g": 1.89,
+    "aroma_tags": [
+      "grapefruit",
+      "citrus",
+      "floral"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "American Wheat",
+      "California Common"
+    ],
+    "notes": "The classic American aroma hop, floral with grapefruit. Its character defined the American pale ale.",
+    "substitutes": [
+      "Centennial",
+      "Amarillo"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/56013.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "amarillo",
+    "name": "Amarillo",
+    "aliases": [
+      "VGXP01"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 8,
+    "alpha_acid_max_pct": 11,
+    "beta_acid_min_pct": 6,
+    "beta_acid_max_pct": 7,
+    "total_oil_min_ml_per_100g": 1.5,
+    "total_oil_max_ml_per_100g": 1.9,
+    "aroma_tags": [
+      "tangerine",
+      "lemon",
+      "apricot",
+      "floral"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "American Wheat",
+      "Hoppy Lager"
+    ],
+    "notes": "Ripe orange and stone fruit with a floral side. Usually added late, though it can bitter cleanly.",
+    "substitutes": [
+      "Cascade",
+      "Centennial"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/amarillo/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "chinook",
+    "name": "Chinook",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 12,
+    "alpha_acid_max_pct": 14,
+    "beta_acid_min_pct": 3,
+    "beta_acid_max_pct": 4,
+    "total_oil_min_ml_per_100g": 1.7,
+    "total_oil_max_ml_per_100g": 2.7,
+    "aroma_tags": [
+      "pine",
+      "grapefruit",
+      "spice",
+      "resin"
+    ],
+    "best_for": [
+      "American IPA",
+      "American Pale Ale",
+      "Porter",
+      "American Stout"
+    ],
+    "notes": "Assertive pine, grapefruit and spice. Bitters well and keeps its flavor in modest late additions.",
+    "substitutes": [
+      "Columbus",
+      "Simcoe",
+      "Nugget"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/chinook/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "willamette",
+    "name": "Willamette",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 5.2,
+    "alpha_acid_max_pct": 11.1,
+    "beta_acid_min_pct": 2.9,
+    "beta_acid_max_pct": 5.0,
+    "total_oil_min_ml_per_100g": 0.8,
+    "total_oil_max_ml_per_100g": 1.2,
+    "aroma_tags": [
+      "earthy",
+      "floral",
+      "spice"
+    ],
+    "best_for": [
+      "English Bitter",
+      "English Pale Ale",
+      "Porter",
+      "American Pale Ale"
+    ],
+    "notes": "A seedless American descendant of Fuggle with a similar mild, earthy character. A common stand-in for it.",
+    "substitutes": [
+      "Fuggle",
+      "East Kent Golding"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21041.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "el-dorado",
+    "name": "El Dorado",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 13,
+    "alpha_acid_max_pct": 17,
+    "beta_acid_min_pct": 6.4,
+    "beta_acid_max_pct": 8.0,
+    "total_oil_min_ml_per_100g": 2.5,
+    "total_oil_max_ml_per_100g": 3.3,
+    "aroma_tags": [
+      "cherry",
+      "pear",
+      "watermelon",
+      "citrus"
+    ],
+    "best_for": [
+      "American Pale Ale",
+      "American IPA",
+      "New England IPA",
+      "American Wheat"
+    ],
+    "notes": "Candy-like stone and green fruit. High alpha makes it usable for bittering as well as late additions.",
+    "substitutes": [
+      "Idaho 7",
+      "Citra"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/el-dorado/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "idaho-7",
+    "name": "Idaho 7",
+    "aliases": [
+      "J-007"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 13,
+    "alpha_acid_max_pct": 15,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 1.0,
+    "total_oil_max_ml_per_100g": 1.6,
+    "aroma_tags": [
+      "stone fruit",
+      "tropical fruit",
+      "pine",
+      "black tea"
+    ],
+    "best_for": [
+      "American IPA",
+      "New England IPA",
+      "American Pale Ale"
+    ],
+    "notes": "Fruit and pine with a tea-like depth. Fruitiest in the whirlpool and dry hop.",
+    "substitutes": [
+      "El Dorado",
+      "Simcoe"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/idaho-7/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "strata",
+    "name": "Strata",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 12,
+    "alpha_acid_max_pct": 15,
+    "beta_acid_min_pct": 5,
+    "beta_acid_max_pct": 6,
+    "total_oil_min_ml_per_100g": 2.3,
+    "total_oil_max_ml_per_100g": 3.5,
+    "aroma_tags": [
+      "passionfruit",
+      "strawberry",
+      "grapefruit",
+      "dank"
+    ],
+    "best_for": [
+      "New England IPA",
+      "American IPA",
+      "American Pale Ale",
+      "Hoppy Lager"
+    ],
+    "notes": "Passionfruit and strawberry over a dank base. Timing of the dry hop shifts it toward fruit or toward grapefruit.",
+    "substitutes": [
+      "Mosaic",
+      "Citra"
+    ],
+    "source_url": "https://indiehops.com/hops/strata",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "sabro",
+    "name": "Sabro",
+    "aliases": [
+      "HBC 438"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 12,
+    "alpha_acid_max_pct": 16,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 7,
+    "total_oil_min_ml_per_100g": 2.5,
+    "total_oil_max_ml_per_100g": 3.5,
+    "aroma_tags": [
+      "coconut",
+      "tangerine",
+      "cedar",
+      "mint"
+    ],
+    "best_for": [
+      "New England IPA",
+      "American IPA",
+      "American Pale Ale",
+      "Saison"
+    ],
+    "notes": "Unusual coconut and tangerine with woody and minty notes. A little goes a long way.",
+    "substitutes": [
+      "Talus"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/sabro/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "talus",
+    "name": "Talus",
+    "aliases": [
+      "HBC 692"
+    ],
+    "origin": "United States",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 8.1,
+    "alpha_acid_max_pct": 9.5,
+    "beta_acid_min_pct": 8.3,
+    "beta_acid_max_pct": 10.2,
+    "total_oil_min_ml_per_100g": 2.0,
+    "total_oil_max_ml_per_100g": 2.7,
+    "aroma_tags": [
+      "grapefruit",
+      "rose",
+      "pine",
+      "woody"
+    ],
+    "best_for": [
+      "American IPA",
+      "American Pale Ale",
+      "Saison",
+      "Hoppy Lager"
+    ],
+    "notes": "A daughter of Sabro with pink grapefruit and floral, woody tones. Good in blends.",
+    "substitutes": [
+      "Sabro"
+    ],
+    "source_url": "https://www.johnihaas.com/products/hops/talus/",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "mt-hood",
+    "name": "Mt. Hood",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 5,
+    "alpha_acid_max_pct": 7,
+    "beta_acid_min_pct": 6,
+    "beta_acid_max_pct": 7.5,
+    "total_oil_min_ml_per_100g": 1.4,
+    "total_oil_max_ml_per_100g": 1.4,
+    "aroma_tags": [
+      "mild",
+      "herbal",
+      "floral"
+    ],
+    "best_for": [
+      "German Pilsner",
+      "Munich Helles",
+      "Bock",
+      "American Wheat"
+    ],
+    "notes": "An American cross of Hallertauer with a soft, noble-style aroma. Suits clean lagers.",
+    "substitutes": [
+      "Hallertauer Mittelfrüh",
+      "Hallertauer Tradition"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21455.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "nugget",
+    "name": "Nugget",
+    "aliases": [],
+    "origin": "United States",
+    "purpose": "bittering",
+    "alpha_acid_min_pct": 9.4,
+    "alpha_acid_max_pct": 17.3,
+    "beta_acid_min_pct": 2.5,
+    "beta_acid_max_pct": 5.9,
+    "total_oil_min_ml_per_100g": 0.8,
+    "total_oil_max_ml_per_100g": 2.57,
+    "aroma_tags": [
+      "herbal",
+      "resin"
+    ],
+    "best_for": [
+      "American IPA",
+      "American Stout",
+      "Barleywine"
+    ],
+    "notes": "A high-alpha bittering hop that stores well. Bred in Oregon from Brewer's Gold stock.",
+    "substitutes": [
+      "Columbus",
+      "Hallertauer Magnum",
+      "Herkules"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21193.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "hallertauer-magnum",
+    "name": "Hallertauer Magnum",
+    "aliases": [
+      "Magnum"
+    ],
+    "origin": "Germany",
+    "purpose": "bittering",
+    "alpha_acid_min_pct": 12,
+    "alpha_acid_max_pct": 17,
+    "beta_acid_min_pct": 5,
+    "beta_acid_max_pct": 6,
+    "total_oil_min_ml_per_100g": 1.2,
+    "total_oil_max_ml_per_100g": 3.7,
+    "aroma_tags": [
+      "clean",
+      "mild"
+    ],
+    "best_for": [
+      "German Pilsner",
+      "Munich Helles",
+      "Altbier",
+      "International Pale Lager"
+    ],
+    "notes": "Germany's standard high-alpha hop. Gives smooth, neutral bitterness and holds up well in storage.",
+    "substitutes": [
+      "Herkules",
+      "Nugget"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21670.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "hallertauer-mittelfruh",
+    "name": "Hallertauer Mittelfrüh",
+    "aliases": [
+      "Hallertau Mittelfrüh"
+    ],
+    "origin": "Germany",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 3.3,
+    "alpha_acid_max_pct": 5.5,
+    "beta_acid_min_pct": 3.3,
+    "beta_acid_max_pct": 5.6,
+    "total_oil_min_ml_per_100g": 0.8,
+    "total_oil_max_ml_per_100g": 0.8,
+    "aroma_tags": [
+      "floral",
+      "spice",
+      "herbal"
+    ],
+    "best_for": [
+      "Munich Helles",
+      "German Pilsner",
+      "Märzen",
+      "Bock"
+    ],
+    "notes": "The original noble hop of the Hallertau, delicate and highly aromatic. Best as a late addition in lagers.",
+    "substitutes": [
+      "Hallertauer Tradition",
+      "Mt. Hood",
+      "Hersbrucker Spät"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21014.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "hallertauer-tradition",
+    "name": "Hallertauer Tradition",
+    "aliases": [],
+    "origin": "Germany",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 6,
+    "alpha_acid_max_pct": 8,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 0.9,
+    "total_oil_max_ml_per_100g": 1.9,
+    "aroma_tags": [
+      "floral",
+      "herbal"
+    ],
+    "best_for": [
+      "Munich Helles",
+      "Märzen",
+      "Bock",
+      "Hefeweizen"
+    ],
+    "notes": "A disease-resistant successor to Mittelfrüh with a similar continental aroma and a bit more alpha.",
+    "substitutes": [
+      "Hallertauer Mittelfrüh",
+      "Perle"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21672.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "perle",
+    "name": "Perle",
+    "aliases": [],
+    "origin": "Germany",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 4.0,
+    "alpha_acid_max_pct": 9.0,
+    "beta_acid_min_pct": 2.5,
+    "beta_acid_max_pct": 4.5,
+    "total_oil_min_ml_per_100g": 0.5,
+    "total_oil_max_ml_per_100g": 1.3,
+    "aroma_tags": [
+      "herbal",
+      "spice",
+      "green fruit",
+      "tea"
+    ],
+    "best_for": [
+      "German Pilsner",
+      "Kölsch",
+      "Altbier",
+      "Hefeweizen"
+    ],
+    "notes": "A versatile German hop with herbal, spicy tones. Often bitters lagers and ales without standing out.",
+    "substitutes": [
+      "Hallertauer Tradition",
+      "Challenger"
+    ],
+    "source_url": "https://www.hopsteiner.de/en/products/all-hop-varieties/detail/per",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "herkules",
+    "name": "Herkules",
+    "aliases": [],
+    "origin": "Germany",
+    "purpose": "bittering",
+    "alpha_acid_min_pct": 14,
+    "alpha_acid_max_pct": 17,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5.5,
+    "total_oil_min_ml_per_100g": 1.2,
+    "total_oil_max_ml_per_100g": 2.4,
+    "aroma_tags": [
+      "pepper",
+      "spice",
+      "orange"
+    ],
+    "best_for": [
+      "German Pilsner",
+      "Double IPA",
+      "International Pale Lager"
+    ],
+    "notes": "A very high-alpha German bittering hop with a peppery, spicy nose.",
+    "substitutes": [
+      "Hallertauer Magnum",
+      "Nugget"
+    ],
+    "source_url": "https://www.hopsteiner.de/en/products/all-hop-varieties/detail/hks",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "tettnanger",
+    "name": "Tettnanger",
+    "aliases": [],
+    "origin": "Germany",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 2.5,
+    "alpha_acid_max_pct": 5.5,
+    "beta_acid_min_pct": 3.0,
+    "beta_acid_max_pct": 5.0,
+    "total_oil_min_ml_per_100g": 0.4,
+    "total_oil_max_ml_per_100g": 0.9,
+    "aroma_tags": [
+      "pepper",
+      "black tea",
+      "herbal"
+    ],
+    "best_for": [
+      "German Pilsner",
+      "Munich Helles",
+      "Kölsch",
+      "Hefeweizen"
+    ],
+    "notes": "A German landrace with a gentle, spicy noble character. Meant for late additions in pale lagers and ales.",
+    "substitutes": [
+      "Saaz",
+      "Spalter Select"
+    ],
+    "source_url": "https://www.hopsteiner.de/en/products/all-hop-varieties/detail/tet",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "spalter-select",
+    "name": "Spalter Select",
+    "aliases": [],
+    "origin": "Germany",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 4,
+    "alpha_acid_max_pct": 6,
+    "beta_acid_min_pct": 4,
+    "beta_acid_max_pct": 5,
+    "total_oil_min_ml_per_100g": 0.8,
+    "total_oil_max_ml_per_100g": 1.3,
+    "aroma_tags": [
+      "floral",
+      "spice"
+    ],
+    "best_for": [
+      "Kölsch",
+      "Altbier",
+      "Munich Helles",
+      "Märzen"
+    ],
+    "notes": "Bred to replace the old Spalt and Tettnang hops, with a fine continental aroma.",
+    "substitutes": [
+      "Tettnanger",
+      "Saaz",
+      "Hersbrucker Spät"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21674.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "hersbrucker-spat",
+    "name": "Hersbrucker Spät",
+    "aliases": [
+      "Hersbrucker"
+    ],
+    "origin": "Germany",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 1.5,
+    "alpha_acid_max_pct": 4.0,
+    "beta_acid_min_pct": 2.5,
+    "beta_acid_max_pct": 6.0,
+    "total_oil_min_ml_per_100g": 0.5,
+    "total_oil_max_ml_per_100g": 1.0,
+    "aroma_tags": [
+      "spice",
+      "hay",
+      "orange",
+      "tobacco"
+    ],
+    "best_for": [
+      "Munich Helles",
+      "German Pilsner",
+      "Hefeweizen",
+      "Bock"
+    ],
+    "notes": "A late-ripening German landrace, low in alpha, with soft hay and spice aromas.",
+    "substitutes": [
+      "Hallertauer Mittelfrüh",
+      "Spalter Select"
+    ],
+    "source_url": "https://www.hopsteiner.de/en/products/all-hop-varieties/detail/heb",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "saaz",
+    "name": "Saaz",
+    "aliases": [
+      "Saazer"
+    ],
+    "origin": "Czechia",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 2.8,
+    "alpha_acid_max_pct": 6.6,
+    "beta_acid_min_pct": 2.7,
+    "beta_acid_max_pct": 4.6,
+    "total_oil_min_ml_per_100g": 0.3,
+    "total_oil_max_ml_per_100g": 1.07,
+    "aroma_tags": [
+      "spice",
+      "herbal",
+      "floral"
+    ],
+    "best_for": [
+      "Czech Pale Lager",
+      "German Pilsner",
+      "Witbier",
+      "Saison"
+    ],
+    "notes": "The signature hop of Czech pale lager, with a mild bitterness and a refined spicy aroma.",
+    "substitutes": [
+      "Tettnanger",
+      "Spalter Select"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21077.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "celeia",
+    "name": "Celeia",
+    "aliases": [],
+    "origin": "Slovenia",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 5,
+    "alpha_acid_max_pct": 6,
+    "beta_acid_min_pct": 3,
+    "beta_acid_max_pct": 4,
+    "total_oil_min_ml_per_100g": 1.31,
+    "total_oil_max_ml_per_100g": 1.31,
+    "aroma_tags": [
+      "floral",
+      "earthy"
+    ],
+    "best_for": [
+      "Czech Pale Lager",
+      "English Pale Ale",
+      "Saison"
+    ],
+    "notes": "A Slovenian aroma hop bred from Savinja Golding, pleasant in the way Saaz is.",
+    "substitutes": [
+      "Saaz",
+      "Fuggle"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21611.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "east-kent-golding",
+    "name": "East Kent Golding",
+    "aliases": [
+      "EKG"
+    ],
+    "origin": "United Kingdom",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 5,
+    "alpha_acid_max_pct": 6,
+    "beta_acid_min_pct": 2,
+    "beta_acid_max_pct": 3,
+    "total_oil_min_ml_per_100g": 0.85,
+    "total_oil_max_ml_per_100g": 0.85,
+    "aroma_tags": [
+      "floral",
+      "honey",
+      "earthy"
+    ],
+    "best_for": [
+      "English Bitter",
+      "ESB",
+      "English Pale Ale",
+      "English IPA"
+    ],
+    "notes": "The classic English aroma hop, smooth and floral. Stores very well.",
+    "substitutes": [
+      "Fuggle",
+      "Willamette"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21680.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "fuggle",
+    "name": "Fuggle",
+    "aliases": [],
+    "origin": "United Kingdom",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 2.4,
+    "alpha_acid_max_pct": 6.1,
+    "beta_acid_min_pct": 2.1,
+    "beta_acid_max_pct": 2.8,
+    "total_oil_min_ml_per_100g": 0.44,
+    "total_oil_max_ml_per_100g": 0.83,
+    "aroma_tags": [
+      "earthy",
+      "woody",
+      "herbal"
+    ],
+    "best_for": [
+      "English Bitter",
+      "English Dark Mild",
+      "Porter",
+      "Stout"
+    ],
+    "notes": "A traditional English hop with an earthy, woody character that suits malty dark and amber ales.",
+    "substitutes": [
+      "Willamette",
+      "East Kent Golding"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/19209.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "challenger",
+    "name": "Challenger",
+    "aliases": [
+      "Wye Challenger"
+    ],
+    "origin": "United Kingdom",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 6.2,
+    "alpha_acid_max_pct": 9.8,
+    "beta_acid_min_pct": 3.6,
+    "beta_acid_max_pct": 5.9,
+    "total_oil_min_ml_per_100g": 0.6,
+    "total_oil_max_ml_per_100g": 1.9,
+    "aroma_tags": [
+      "spice",
+      "woody",
+      "herbal"
+    ],
+    "best_for": [
+      "English Bitter",
+      "ESB",
+      "English IPA",
+      "Porter"
+    ],
+    "notes": "An English hop with more alpha than the old varieties and a robust, spicy edge.",
+    "substitutes": [
+      "Perle"
+    ],
+    "source_url": "https://www.ars.usda.gov/ARSUserFiles/2450/hopcultivars/21043.html",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "nelson-sauvin",
+    "name": "Nelson Sauvin",
+    "aliases": [],
+    "origin": "New Zealand",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 10,
+    "alpha_acid_max_pct": 13,
+    "beta_acid_min_pct": 5,
+    "beta_acid_max_pct": 6.5,
+    "total_oil_min_ml_per_100g": 1.2,
+    "total_oil_max_ml_per_100g": 2,
+    "aroma_tags": [
+      "white grape",
+      "gooseberry",
+      "citrus",
+      "passionfruit"
+    ],
+    "best_for": [
+      "New England IPA",
+      "American IPA",
+      "American Pale Ale",
+      "Saison"
+    ],
+    "notes": "A distinctive white-wine character that other hops struggle to copy. Bold, so it can overwhelm.",
+    "substitutes": [],
+    "source_url": "https://www.nzhops.co.nz/cdn/shop/files/Nelson_Sauvin_Variety_Sheet_English.pdf",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "motueka",
+    "name": "Motueka",
+    "aliases": [],
+    "origin": "New Zealand",
+    "purpose": "dual",
+    "alpha_acid_min_pct": 5.5,
+    "alpha_acid_max_pct": 10,
+    "beta_acid_min_pct": 4.5,
+    "beta_acid_max_pct": 6.5,
+    "total_oil_min_ml_per_100g": null,
+    "total_oil_max_ml_per_100g": null,
+    "aroma_tags": [
+      "lime",
+      "lemon",
+      "tropical fruit"
+    ],
+    "best_for": [
+      "Saison",
+      "Witbier",
+      "American Pale Ale",
+      "Hoppy Lager"
+    ],
+    "notes": "A zesty lime-like hop with Saaz in its parentage. Fits light lagers as well as stronger ales.",
+    "substitutes": [
+      "Saaz"
+    ],
+    "source_url": "https://www.nzhops.co.nz/cdn/shop/files/Motueka_Variety_Sheet_English.pdf",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "galaxy",
+    "name": "Galaxy",
+    "aliases": [],
+    "origin": "Australia",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 15.7,
+    "alpha_acid_max_pct": 19.8,
+    "beta_acid_min_pct": 7.8,
+    "beta_acid_max_pct": 9.9,
+    "total_oil_min_ml_per_100g": 2.6,
+    "total_oil_max_ml_per_100g": 3.3,
+    "aroma_tags": [
+      "passionfruit",
+      "peach",
+      "citrus"
+    ],
+    "best_for": [
+      "New England IPA",
+      "American IPA",
+      "American Pale Ale"
+    ],
+    "notes": "Australia's best-known hop, with punchy passionfruit and peach. Very high in alpha for a fruit-forward hop.",
+    "substitutes": [
+      "Citra",
+      "Vic Secret"
+    ],
+    "source_url": "https://hops.com.au/galaxy",
+    "source_checked_on": "2026-12-19"
+  },
+  {
+    "id": "vic-secret",
+    "name": "Vic Secret",
+    "aliases": [],
+    "origin": "Australia",
+    "purpose": "aroma",
+    "alpha_acid_min_pct": 17.6,
+    "alpha_acid_max_pct": 21.6,
+    "beta_acid_min_pct": 6.3,
+    "beta_acid_max_pct": 7.8,
+    "total_oil_min_ml_per_100g": 2.1,
+    "total_oil_max_ml_per_100g": 3.2,
+    "aroma_tags": [
+      "pineapple",
+      "pine"
+    ],
+    "best_for": [
+      "New England IPA",
+      "American IPA",
+      "Hoppy Lager"
+    ],
+    "notes": "Big pineapple and pine from an Australian cross. Works alone or blended.",
+    "substitutes": [
+      "Galaxy"
+    ],
+    "source_url": "https://hops.com.au/vic-secret",
+    "source_checked_on": "2026-12-19"
+  }
+]

@@ -29,7 +29,7 @@
 - Enums: `StrEnum` in Python, `sa_type=String(32)` in the DB.
 - Every table change: `make migration m="..."`, review the file (autogenerate misses renames and data moves), `make migrate`. `alembic check` runs in CI.
 - Time-series queries need an index that matches the filter.
-- Catalog rows (`app/catalog/yeasts.json`): numbers only from the producer's own page, notes and styles in our words, set `source_checked_on` to the day the numbers were checked, never remove or reuse an `id`.
+- Catalog rows (`app/catalog/yeasts.json`, `hops.json`): numbers only from the producer's own page (hops: the grower's or supplier's own sheet, or USDA-ARS), notes and styles in our words, set `source_checked_on` to the day the numbers were checked, never remove or reuse an `id`.
 
 ## Quality bar
 - `ruff format`, `ruff check` and `mypy --strict` clean. No `# type: ignore` / `# noqa` without a reason comment.

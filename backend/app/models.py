@@ -182,6 +182,56 @@ class Yeast(SQLModel):
         return self
 
 
+# --- Hop catalog ----------------------------------------------------------
+
+
+class HopPurpose(StrEnum):
+    BITTERING = "bittering"
+    AROMA = "aroma"
+    DUAL = "dual"
+
+
+class Hop(SQLModel):
+    """One variety of the read-only catalog (`app/catalog/hops.json`). Not a table.
+
+    No field has a default, so the file states every `null`.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)  # type: ignore[assignment]
+
+    # A slug, as on `Yeast`.
+    id: Annotated[str, StringConstraints(max_length=64, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
+    name: str = Field(min_length=1, max_length=64)  # the cap of a recipe hop's name
+    aliases: list[Annotated[str, StringConstraints(min_length=1)]]
+    origin: str = Field(min_length=1)
+    purpose: HopPurpose
+    alpha_acid_min_pct: float = Field(ge=0, le=100)
+    alpha_acid_max_pct: float = Field(ge=0, le=100)
+    beta_acid_min_pct: float | None = Field(ge=0, le=100)
+    beta_acid_max_pct: float | None = Field(ge=0, le=100)
+    total_oil_min_ml_per_100g: float | None = Field(ge=0, le=10)
+    total_oil_max_ml_per_100g: float | None = Field(ge=0, le=10)
+    aroma_tags: list[Annotated[str, StringConstraints(min_length=1)]] = Field(min_length=1)
+    best_for: list[Annotated[str, StringConstraints(min_length=1)]] = Field(min_length=1)
+    notes: str = Field(min_length=1)
+    substitutes: list[Annotated[str, StringConstraints(min_length=1)]]  # other hops' names
+    source_url: HttpUrl
+    source_checked_on: date
+
+    @model_validator(mode="after")
+    def _ranges_in_order(self) -> Self:
+        for low, high in (
+            (self.alpha_acid_min_pct, self.alpha_acid_max_pct),
+            (self.beta_acid_min_pct, self.beta_acid_max_pct),
+            (self.total_oil_min_ml_per_100g, self.total_oil_max_ml_per_100g),
+        ):
+            if (low is None) != (high is None):
+                raise ValueError(f"{self.id}: half a range")
+            if low is not None and high is not None and low > high:
+                raise ValueError(f"{self.id}: a range's min is above its max")
+        return self
+
+
 # --- Location -------------------------------------------------------------
 
 
