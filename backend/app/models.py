@@ -10,7 +10,7 @@ from typing import Annotated, Any, NamedTuple, Self
 
 from pydantic import AwareDatetime, ConfigDict, HttpUrl, StringConstraints, model_validator
 from sqlalchemy import Column, DateTime, Index, String, UniqueConstraint, func, text
-from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.dialects.postgresql import JSONB, ExcludeConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -383,6 +383,104 @@ class BatchDetail(BatchPublic):
     yeast_fit: YeastFit | None  # None when the batch has no yeast range
     notes: list[TemperatureNote]  # empty without a yeast range or temperature readings
     ask_available: bool  # a model key is configured, so `/ask` works
+
+
+# --- Recipe ---------------------------------------------------------------
+
+
+class FermentableType(StrEnum):
+    """BeerJSON's values."""
+
+    DRY_EXTRACT = "dry extract"
+    EXTRACT = "extract"
+    GRAIN = "grain"
+    SUGAR = "sugar"
+    FRUIT = "fruit"
+    JUICE = "juice"
+    HONEY = "honey"
+    OTHER = "other"
+
+
+# Set on every input model: a nested model does not inherit it from RecipeCreate.
+_RECIPE_INPUT = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
+
+
+class Fermentable(SQLModel):
+    model_config = _RECIPE_INPUT  # type: ignore[assignment]
+
+    name: str = Field(min_length=1, max_length=64)
+    type: FermentableType
+    color_lovibond: float = Field(ge=0, le=2000)
+    yield_pct: float = Field(ge=0, le=100)  # percent of sucrose's yield
+    amount_g: float = Field(gt=0, le=10_000_000)
+
+
+class HopAddition(SQLModel):
+    model_config = _RECIPE_INPUT  # type: ignore[assignment]
+
+    name: str = Field(min_length=1, max_length=64)
+    alpha_acid_pct: float = Field(ge=0, le=100)
+    amount_g: float = Field(gt=0, le=100_000)
+    boil_time_min: float = Field(gt=0, le=600)
+
+
+class RecipeYeast(SQLModel):
+    """The yeast as copied into a recipe; `Yeast` is a catalog strain."""
+
+    model_config = _RECIPE_INPUT  # type: ignore[assignment]
+
+    name: str = Field(min_length=1, max_length=64)
+    attenuation_pct: float = Field(ge=0, le=100)
+
+
+class RecipeContent(SQLModel):
+    model_config = _RECIPE_INPUT  # type: ignore[assignment]
+
+    name: str = Field(min_length=1, max_length=64)
+    # The 0.1 L floor keeps a division by a volume from overflowing to infinity.
+    volume_l: float = Field(ge=0.1, le=10_000)
+    # May be below volume_l (a partial boil) or above it (a full one).
+    boil_volume_l: float | None = Field(default=None, ge=0.1, le=10_000)
+    brewhouse_efficiency_pct: float = Field(ge=0, le=100)
+    fermentable_additions: list[Fermentable] = Field(min_length=1, max_length=30)
+    hop_additions: list[HopAddition] = Field(default_factory=list, max_length=30)
+    yeast: RecipeYeast
+
+
+class Recipe(SQLModel, table=True):
+    """Ingredients are copied values, read and written as a whole, so they are JSON columns."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner_id: int = Field(foreign_key="app_user.id", ondelete="RESTRICT", index=True)
+    created_at: datetime = Field(default_factory=utcnow, sa_column=tz_column())
+    name: str = Field(max_length=64)
+    volume_l: float
+    boil_volume_l: float | None = None
+    brewhouse_efficiency_pct: float
+    fermentable_additions: list[dict[str, Any]] = Field(sa_column=Column(JSONB, nullable=False))
+    hop_additions: list[dict[str, Any]] = Field(sa_column=Column(JSONB, nullable=False))
+    yeast: dict[str, Any] = Field(sa_column=Column(JSONB, nullable=False))
+
+
+class RecipeCreate(RecipeContent):
+    pass
+
+
+class RecipePublic(RecipeContent):
+    id: int
+    created_at: datetime
+
+
+class RecipeNumbers(SQLModel):
+    original_gravity: float
+    final_gravity: float
+    abv_pct: float
+    ibu: float
+    color_srm: float
+
+
+class RecipeDetail(RecipePublic):
+    numbers: RecipeNumbers  # computed on read (`app/services/brewing.py`), never stored
 
 
 # --- User -----------------------------------------------------------------

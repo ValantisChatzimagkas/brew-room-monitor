@@ -9,6 +9,7 @@ A service for monitoring brewing rooms. Sensor devices such as ESP32 boards push
 - Token-authenticated reading ingest with per-metric validation, idempotent retries and offline-buffer backfill ([device contract](firmware/README.md)).
 - Device registration, revocation and token rotation; device tokens are stored hashed.
 - A read-only catalog of common yeast strains, each with its source: picking one fills in a batch's yeast, and the batch page shows its notes.
+- Recipes, saved through the API (no form yet), with OG, FG, ABV, IBU and colour computed on each read; the Recipes page (header link) lists them and shows each one.
 - Locations and fermentation batches, with a per-device no-overlap constraint and readings filterable by batch, and per-batch condition summaries, and an optional yeast temperature range per batch with the time its readings spent below, inside and above it.
 - Dashboard that leads with running batches and their yeast status, then devices grouped by room with reading freshness, plus a device page with per-metric history charts and the device's recent batches with each running one's yeast status, and a Batches page listing every batch, running first.
 - "Ask" about a batch: a question answered by a language model from that batch's own numbers (optional; needs a model provider key).

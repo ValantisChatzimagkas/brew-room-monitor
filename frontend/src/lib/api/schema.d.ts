@@ -227,6 +227,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recipes */
+        get: operations["list_recipes"];
+        put?: never;
+        /** Create Recipe */
+        post: operations["create_recipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipes/{recipe_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recipe */
+        get: operations["get_recipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/yeasts": {
         parameters: {
             query?: never;
@@ -408,6 +443,24 @@ export interface components {
             /** Location Id */
             location_id?: number | null;
         };
+        /** Fermentable */
+        Fermentable: {
+            /** Name */
+            name: string;
+            type: components["schemas"]["FermentableType"];
+            /** Color Lovibond */
+            color_lovibond: number;
+            /** Yield Pct */
+            yield_pct: number;
+            /** Amount G */
+            amount_g: number;
+        };
+        /**
+         * FermentableType
+         * @description BeerJSON's values.
+         * @enum {string}
+         */
+        FermentableType: "dry extract" | "extract" | "grain" | "sugar" | "fruit" | "juice" | "honey" | "other";
         /**
          * Flocculation
          * @description BeerJSON's spelling.
@@ -418,6 +471,17 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HopAddition */
+        HopAddition: {
+            /** Name */
+            name: string;
+            /** Alpha Acid Pct */
+            alpha_acid_pct: number;
+            /** Amount G */
+            amount_g: number;
+            /** Boil Time Min */
+            boil_time_min: number;
         };
         /** IngestResult */
         IngestResult: {
@@ -505,6 +569,92 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+        };
+        /** RecipeCreate */
+        RecipeCreate: {
+            /** Name */
+            name: string;
+            /** Volume L */
+            volume_l: number;
+            /** Boil Volume L */
+            boil_volume_l?: number | null;
+            /** Brewhouse Efficiency Pct */
+            brewhouse_efficiency_pct: number;
+            /** Fermentable Additions */
+            fermentable_additions: components["schemas"]["Fermentable"][];
+            /** Hop Additions */
+            hop_additions?: components["schemas"]["HopAddition"][];
+            yeast: components["schemas"]["RecipeYeast"];
+        };
+        /** RecipeDetail */
+        RecipeDetail: {
+            /** Name */
+            name: string;
+            /** Volume L */
+            volume_l: number;
+            /** Boil Volume L */
+            boil_volume_l?: number | null;
+            /** Brewhouse Efficiency Pct */
+            brewhouse_efficiency_pct: number;
+            /** Fermentable Additions */
+            fermentable_additions: components["schemas"]["Fermentable"][];
+            /** Hop Additions */
+            hop_additions?: components["schemas"]["HopAddition"][];
+            yeast: components["schemas"]["RecipeYeast"];
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            numbers: components["schemas"]["RecipeNumbers"];
+        };
+        /** RecipeNumbers */
+        RecipeNumbers: {
+            /** Original Gravity */
+            original_gravity: number;
+            /** Final Gravity */
+            final_gravity: number;
+            /** Abv Pct */
+            abv_pct: number;
+            /** Ibu */
+            ibu: number;
+            /** Color Srm */
+            color_srm: number;
+        };
+        /** RecipePublic */
+        RecipePublic: {
+            /** Name */
+            name: string;
+            /** Volume L */
+            volume_l: number;
+            /** Boil Volume L */
+            boil_volume_l?: number | null;
+            /** Brewhouse Efficiency Pct */
+            brewhouse_efficiency_pct: number;
+            /** Fermentable Additions */
+            fermentable_additions: components["schemas"]["Fermentable"][];
+            /** Hop Additions */
+            hop_additions?: components["schemas"]["HopAddition"][];
+            yeast: components["schemas"]["RecipeYeast"];
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * RecipeYeast
+         * @description The yeast as copied into a recipe; `Yeast` is a catalog strain.
+         */
+        RecipeYeast: {
+            /** Name */
+            name: string;
+            /** Attenuation Pct */
+            attenuation_pct: number;
         };
         /**
          * TemperatureNote
@@ -1143,6 +1293,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadingBucket"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recipes: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePublic"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeDetail"];
                 };
             };
             /** @description Validation Error */

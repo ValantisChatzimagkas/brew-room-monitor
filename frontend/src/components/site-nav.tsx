@@ -4,13 +4,13 @@ import { useSelectedLayoutSegment } from "next/navigation";
 
 import { ToggleLink } from "@/components/toggle-link";
 
-type Section = "dashboard" | "batches";
+type Section = "dashboard" | "batches" | "recipes";
 
 /** Header links; marks the current section. Suspends on dynamic routes, so render it inside `<Suspense>`. */
 export function SiteNav() {
   const segment = useSelectedLayoutSegment();
   // Device pages are reached from the Dashboard, so they count as it; so do unmatched URLs.
-  const current: Section = segment === "batches" ? "batches" : "dashboard";
+  const current: Section = segment === "batches" || segment === "recipes" ? segment : "dashboard";
   return <SiteNavLinks current={current} />;
 }
 
@@ -23,6 +23,9 @@ export function SiteNavLinks({ current }: { current: Section | null }) {
       </ToggleLink>
       <ToggleLink href="/batches" active={current === "batches"}>
         Batches
+      </ToggleLink>
+      <ToggleLink href="/recipes" active={current === "recipes"}>
+        Recipes
       </ToggleLink>
     </nav>
   );
