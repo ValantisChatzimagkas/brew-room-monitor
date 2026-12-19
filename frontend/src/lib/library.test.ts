@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Hop, Yeast } from "./api/client";
-import { hopEntry, yeastEntry } from "./library";
+import { filterEntries, hopEntry, yeastEntry } from "./library";
 import { formatYeastRange } from "./yeast";
 
 const hop: Hop = {
@@ -118,5 +118,28 @@ describe("yeastEntry", () => {
       sta1: null,
     });
     expect(entry.facts.map((f) => f.label)).toEqual(["Producer", "Type", "Form", "Temperature", "Attenuation"]);
+  });
+});
+
+describe("filterEntries", () => {
+  const entries = [
+    hopEntry({ ...hop, id: "citra", name: "Citra", aliases: ["HBC 394"], best_for: ["American IPA"] }),
+    hopEntry({ ...hop, id: "saaz", name: "Saaz", aliases: [], aroma_tags: ["spice"], best_for: ["Märzen"] }),
+    yeastEntry({ ...yeast, id: "k-97", product_id: "TF-6", name: "SafAle K-97", best_for: ["Kölsch"] }),
+  ];
+
+  it.each([
+    ["a blank query", "  ", ["citra", "saaz", "k-97"]],
+    ["a name", "saa", ["saaz"]],
+    ["a hop's alias", "hbc 394", ["citra"]],
+    ["a yeast's product id", "tf-6", ["k-97"]],
+    ["a style", "ipa", ["citra"]],
+    ["an aroma tag", "pine", ["citra"]],
+    ["an accented style typed plain", "kolsch", ["k-97"]],
+    ["capitals and no accent", "MARZEN", ["saaz"]],
+    ["spaces around the query", "  citra ", ["citra"]],
+    ["no match", "zzz", []],
+  ])("narrows by %s", (_, query, ids) => {
+    expect(filterEntries(entries, query).map((e) => e.id)).toEqual(ids);
   });
 });

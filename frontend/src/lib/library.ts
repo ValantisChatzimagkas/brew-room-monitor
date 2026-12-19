@@ -10,6 +10,8 @@ export type LibraryEntry = {
   styles: string[];
   sourceUrl: string;
   sourceLabel: string;
+  /** What the filter matches, each on its own. */
+  terms: string[];
 };
 
 const YEAST_TYPE_LABEL: Record<Yeast["type"], string> = { ale: "Ale", lager: "Lager", wheat: "Wheat", kveik: "Kveik" };
@@ -66,6 +68,7 @@ export function yeastEntry(y: Yeast): LibraryEntry {
     styles: y.best_for,
     sourceUrl: y.source_url,
     sourceLabel: y.producer,
+    terms: [y.name, ...(y.product_id === null ? [] : [y.product_id]), ...y.best_for],
   };
 }
 
@@ -90,5 +93,17 @@ export function hopEntry(h: Hop): LibraryEntry {
     styles: h.best_for,
     sourceUrl: h.source_url,
     sourceLabel: new URL(h.source_url).hostname.replace(/^www\./, ""),
+    terms: [h.name, ...h.aliases, ...h.best_for, ...h.aroma_tags],
   };
+}
+
+/** Lowercase without accents, so "kolsch" finds "Kölsch". */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** The entries with a term containing the query, ignoring case and accents; a blank query keeps them all. */
+export function filterEntries(entries: readonly LibraryEntry[], query: string): LibraryEntry[] {
+  const wanted = fold(query.trim());
+  return entries.filter((entry) => wanted === "" || entry.terms.some((term) => fold(term).includes(wanted)));
 }
