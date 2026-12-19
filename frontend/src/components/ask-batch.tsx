@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
+import { askHistory, conversationFull, type Exchange, SUGGESTED_QUESTIONS } from "@/lib/ask";
 
 const FAILED = "Couldn't get an answer. Try again.";
 const ERRORS: Partial<Record<number, string>> = {
@@ -22,9 +23,7 @@ const ERRORS: Partial<Record<number, string>> = {
   503: "Ask isn't set up on this server.",
 };
 
-type Exchange = { question: string; answer: string; error: string | null };
-
-/** "Ask" button that opens an inline panel: one question about the batch, answered as it is written. */
+/** "Ask" button that opens an inline panel: a conversation about the batch, answered as it is written. */
 export function AskBatch({ batchId }: { batchId: number }) {
   const [open, setOpen] = useState(false);
   if (!open) {
@@ -37,10 +36,10 @@ export function AskBatch({ batchId }: { batchId: number }) {
   return <AskPanel batchId={batchId} onClose={() => setOpen(false)} />;
 }
 
-/** Mounted only while open, so closing drops the exchange and stops the request. */
+/** Mounted only while open, so closing drops the conversation and stops the request. */
 function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }) {
   const [question, setQuestion] = useState("");
-  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState(false);
   const request = useRef<AbortController | null>(null);
 
@@ -53,18 +52,23 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
     [],
   );
 
+  // Not while the last answer is still arriving: it may yet fail and not count.
+  const full = !pending && conversationFull(exchanges);
+
   async function ask(asked: string) {
     const controller = new AbortController();
     request.current = controller;
+    const history = askHistory(exchanges);
     let answer = "";
-    const show = (error: string | null) => setExchange({ question: asked, answer, error });
+    const show = (error: string | null) => setExchanges([...exchanges, { question: asked, answer, error }]);
+    setQuestion("");
     setPending(true);
     show(null);
     try {
       const response = await fetch(`/batches/${batchId}/ask`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: asked }),
+        body: JSON.stringify({ question: asked, history }),
         redirect: "manual",
         signal: controller.signal,
       });
@@ -87,7 +91,7 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const asked = question.trim();
-    if (asked !== "" && !pending) void ask(asked);
+    if (asked !== "" && !pending && !full) void ask(asked);
   }
 
   return (
@@ -102,7 +106,7 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
               maxLength={1000}
               onChange={(e) => setQuestion(e.target.value)}
             />
-            <Button type="submit" variant="outline" disabled={pending}>
+            <Button type="submit" variant="outline" disabled={pending || full}>
               Send
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -111,36 +115,52 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
           </div>
         </Field>
       </form>
-      {exchange !== null && (
+      {exchanges.length === 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {SUGGESTED_QUESTIONS.map((suggested) => (
+            <Button key={suggested} type="button" variant="outline" size="sm" onClick={() => void ask(suggested)}>
+              {suggested}
+            </Button>
+          ))}
+        </div>
+      ) : (
         <div className="h-80 rounded-lg border p-3">
           <MessageScrollerProvider autoScroll>
             <MessageScroller>
               <MessageScrollerViewport>
                 <MessageScrollerContent>
-                  <MessageScrollerItem messageId="question">
-                    <Message align="end">
-                      <MessageContent>
-                        <Bubble align="end" variant="muted">
-                          <BubbleContent>{exchange.question}</BubbleContent>
-                        </Bubble>
-                      </MessageContent>
-                    </Message>
-                  </MessageScrollerItem>
-                  <MessageScrollerItem messageId="answer">
-                    <Message>
-                      <MessageContent>
-                        {pending && exchange.answer === "" && <p className="text-muted-foreground">Thinking…</p>}
-                        <p className="whitespace-pre-wrap">{exchange.answer}</p>
-                        {exchange.error !== null && <FieldError>{exchange.error}</FieldError>}
-                      </MessageContent>
-                    </Message>
-                  </MessageScrollerItem>
+                  {/* Turns are only ever appended, so the position identifies one. */}
+                  {exchanges.map((exchange, index) => (
+                    <Fragment key={index}>
+                      <MessageScrollerItem messageId={`question-${index}`} scrollAnchor>
+                        <Message align="end">
+                          <MessageContent>
+                            <Bubble align="end" variant="muted">
+                              <BubbleContent>{exchange.question}</BubbleContent>
+                            </Bubble>
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                      <MessageScrollerItem messageId={`answer-${index}`}>
+                        <Message>
+                          <MessageContent>
+                            {pending && index === exchanges.length - 1 && exchange.answer === "" && (
+                              <p className="text-muted-foreground">Thinking…</p>
+                            )}
+                            <p className="whitespace-pre-wrap">{exchange.answer}</p>
+                            {exchange.error !== null && <FieldError>{exchange.error}</FieldError>}
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    </Fragment>
+                  ))}
                 </MessageScrollerContent>
               </MessageScrollerViewport>
             </MessageScroller>
           </MessageScrollerProvider>
         </div>
       )}
+      {full && <p className="text-muted-foreground">This conversation is full. Close Ask to start a new one.</p>}
     </div>
   );
 }

@@ -103,7 +103,9 @@ def ask_batch(
     # writes.
     session.close()
     try:
-        answer = open_answer(key.get_secret_value(), DEFAULT_ASK_MODEL, context, payload.question)
+        answer = open_answer(
+            key.get_secret_value(), DEFAULT_ASK_MODEL, context, payload.question, payload.history
+        )
     except ModelUnavailable:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The model request failed") from None
     return StreamingResponse(answer, media_type="text/plain; charset=utf-8")

@@ -287,6 +287,18 @@ export interface components {
         AskRequest: {
             /** Question */
             question: string;
+            /** History */
+            history?: components["schemas"]["AskTurn"][];
+        };
+        /**
+         * AskTurn
+         * @description One earlier exchange, as the browser kept it: client-supplied, so two strings and no more.
+         */
+        AskTurn: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
         };
         /** BatchCreate */
         BatchCreate: {

@@ -1111,6 +1111,14 @@
             "maxLength": 1000,
             "minLength": 1,
             "title": "Question"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AskTurn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "History"
           }
         },
         "type": "object",
@@ -1118,6 +1126,30 @@
           "question"
         ],
         "title": "AskRequest"
+      },
+      "AskTurn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "AskTurn",
+        "description": "One earlier exchange, as the browser kept it: client-supplied, so two strings and no more."
       },
       "BatchCreate": {
         "properties": {

@@ -1,17 +1,18 @@
-"""A brewer's question about one batch, answered by the model from that batch's summary only.
+"""A brewer's questions about one batch, answered by the model from that batch's summary only.
 
-`batch_context` plus the question is all that is sent to the model provider (ARCHITECTURE.md).
+`batch_context`, the question and the conversation's earlier turns are all that is sent to the model
+provider (ARCHITECTURE.md).
 """
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
 import anthropic
 
-from app.models import BatchDetail, DeviceKind, NoteCode
+from app.models import AskTurn, BatchDetail, DeviceKind, NoteCode
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
     EARLY_PHASE,
@@ -26,7 +27,8 @@ MAX_ANSWER_TOKENS = 4096
 _TIMEOUT_S = 60.0
 
 SYSTEM_PROMPT = (
-    "You help a home brewer with one batch. You get a JSON summary of that batch and one question. "
+    "You help a home brewer with one batch. You get a JSON summary of that batch, then a "
+    "conversation: the brewer's questions, oldest first, and your earlier answers. "
     "Use only the summary for facts about this batch, and say when it lacks what you need. "
     'Advice is a possibility, not a diagnosis: say "may" and what would confirm it. '
     "Temperature never shows that fermentation has finished; gravity does. "
@@ -102,24 +104,35 @@ def batch_context(detail: BatchDetail, device_kind: DeviceKind, now: datetime) -
     return json.dumps(summary, ensure_ascii=False)
 
 
-def request_params(model: str, context: str, question: str) -> dict[str, Any]:
+def request_params(
+    model: str, context: str, question: str, history: Sequence[AskTurn]
+) -> dict[str, Any]:
+    messages: list[dict[str, str]] = []
+    for turn in history:
+        messages.append({"role": "user", "content": turn.question})
+        messages.append({"role": "assistant", "content": turn.answer})
+    messages.append({"role": "user", "content": question})
+    messages[0]["content"] = f"{context}\n\nQuestion: {messages[0]['content']}"
     return {
         "model": model,
         "max_tokens": MAX_ANSWER_TOKENS,
         "system": SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": f"{context}\n\nQuestion: {question}"}],
+        "messages": messages,
         "output_config": {"effort": "low"},
     }
 
 
-def open_answer(api_key: str, model: str, context: str, question: str) -> Iterator[str]:
+def open_answer(
+    api_key: str, model: str, context: str, question: str, history: Sequence[AskTurn]
+) -> Iterator[str]:
     """Send the request now, and return the answer's text as it arrives.
 
     Not a generator itself: a failure has to raise while no response has started.
     """
     client = anthropic.Anthropic(api_key=api_key, timeout=_TIMEOUT_S)
     try:
-        stream = client.messages.create(**request_params(model, context, question), stream=True)
+        params = request_params(model, context, question, history)
+        stream = client.messages.create(**params, stream=True)
     except anthropic.APIError as exc:
         client.close()
         _log_failure(exc)

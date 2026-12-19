@@ -329,10 +329,20 @@ class BatchPublic(BatchBase):
     ended_at: datetime | None
 
 
+class AskTurn(SQLModel):
+    """One earlier exchange, as the browser kept it: client-supplied, so two strings and no more."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")  # type: ignore[assignment]
+
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=20000)
+
+
 class AskRequest(SQLModel):
     model_config = ConfigDict(str_strip_whitespace=True)  # type: ignore[assignment]
 
     question: str = Field(min_length=1, max_length=1000)
+    history: list[AskTurn] = Field(default_factory=list, max_length=10)  # oldest first
 
 
 class MetricSummary(SQLModel):

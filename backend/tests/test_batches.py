@@ -850,10 +850,17 @@ QUESTION = "Is my batch in range?"
 
 
 def _ask(
-    client: TestClient, headers: dict[str, str], batch_id: int, question: str = QUESTION
+    client: TestClient,
+    headers: dict[str, str],
+    batch_id: int,
+    question: str = QUESTION,
+    history: list[dict[str, Any]] | None = None,
 ) -> Response:
     url = f"/api/v1/batches/{batch_id}/ask"
-    return client.post(url, json={"question": question}, headers=headers)
+    body: dict[str, object] = {"question": question}
+    if history is not None:
+        body["history"] = history
+    return client.post(url, json=body, headers=headers)
 
 
 @pytest.mark.parametrize(
@@ -1040,3 +1047,66 @@ def test_ask_ends_with_a_notice(
     assert res.status_code == 200
     assert res.text == "".join(model.deltas) + "\n\n" + notice
     assert MODEL_API_KEY not in res.text + caplog.text
+
+
+def test_ask_sends_earlier_turns(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    history = [
+        {"question": "Is it warm?", "answer": "A little."},
+        {"question": "And now?", "answer": "It is fine."},
+    ]
+
+    assert _ask(client, user_headers, batch_id, history=history).status_code == 200
+
+    [sent] = model.requests
+    first, *rest = sent["messages"]
+    context, question = first["content"].split("\n\nQuestion: ")
+    assert json.loads(context)["batch_name"] == "ipa"
+    assert (first["role"], question) == ("user", "Is it warm?")
+    assert rest == [
+        {"role": "assistant", "content": "A little."},
+        {"role": "user", "content": "And now?"},
+        {"role": "assistant", "content": "It is fine."},
+        {"role": "user", "content": QUESTION},
+    ]
+
+
+TURN = {"question": "Is it warm?", "answer": "A little."}
+LONGEST_TURN = {"question": "q" * 1000, "answer": "a" * 20000}
+
+
+@pytest.mark.parametrize(
+    ("history", "status_code"),
+    [
+        pytest.param([LONGEST_TURN] * 10, 200, id="at-the-limit"),
+        pytest.param([TURN] * 11, 422, id="too-many-turns"),
+        pytest.param([{**TURN, "question": "q" * 1001}], 422, id="long-question"),
+        pytest.param([{**TURN, "answer": "a" * 20001}], 422, id="long-answer"),
+        pytest.param([{**TURN, "question": "   "}], 422, id="blank-question"),
+        pytest.param([{**TURN, "answer": "   "}], 422, id="blank-answer"),
+        pytest.param([{**TURN, "role": "system"}], 422, id="extra-key"),
+        pytest.param(
+            [{"type": "tool_use", "id": "toolu_1", "name": "get_readings", "input": {}}],
+            422,
+            id="tool-use-block",
+        ),
+    ],
+)
+def test_ask_bounds_history(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    history: list[dict[str, Any]],
+    status_code: int,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+    assert _ask(client, user_headers, batch_id, history=history).status_code == status_code
+    assert len(model.requests) == (status_code == 200)
