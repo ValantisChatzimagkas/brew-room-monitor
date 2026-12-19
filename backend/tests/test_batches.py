@@ -1016,6 +1016,10 @@ def test_ask_model_failure_is_502(
 
 
 INTERRUPTED = "[The answer was interrupted. Ask again.]"
+LOOKUP_LIMIT = "[Lookup limit reached: ask a narrower question for more detail.]"
+DAY_2 = {"metric": "temperature_c", "start_hour": 24, "end_hour": 48}
+LOOKUP = ("get_readings", DAY_2)
+ANSWER = ["It is in range, ", "at 20 °C."]  # FakeModel's own text, for a turn that also calls
 
 
 @pytest.mark.parametrize(
@@ -1026,8 +1030,25 @@ INTERRUPTED = "[The answer was interrupted. Ask again.]"
         ({"stop_reason": None}, INTERRUPTED),
         ({"stream_error": True}, INTERRUPTED),
         ({"stop_reason": None, "drop_connection": True}, INTERRUPTED),
+        # A lookup in a turn that didn't stop to have it run is left alone.
+        (
+            {"turns": [{"tools": [LOOKUP], "deltas": ANSWER, "stop_reason": "max_tokens"}]},
+            "[The answer was cut off: it reached the length limit.]",
+        ),
+        (
+            {"turns": [{"tools": [LOOKUP], "deltas": ANSWER, "stop_reason": "refusal"}]},
+            "[The model declined to answer this question.]",
+        ),
     ],
-    ids=["max-tokens", "refusal", "early-end", "mid-stream-error", "dropped-connection"],
+    ids=[
+        "max-tokens",
+        "refusal",
+        "early-end",
+        "mid-stream-error",
+        "dropped-connection",
+        "max-tokens-with-a-lookup",
+        "refusal-with-a-lookup",
+    ],
 )
 def test_ask_ends_with_a_notice(
     client: TestClient,
@@ -1047,6 +1068,7 @@ def test_ask_ends_with_a_notice(
     assert res.status_code == 200
     assert res.text == "".join(model.deltas) + "\n\n" + notice
     assert MODEL_API_KEY not in res.text + caplog.text
+    assert len(model.requests) == 1
 
 
 def test_ask_sends_earlier_turns(
@@ -1110,3 +1132,176 @@ def test_ask_bounds_history(
     batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
     assert _ask(client, user_headers, batch_id, history=history).status_code == status_code
     assert len(model.requests) == (status_code == 200)
+
+
+def _results(request: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every lookup result a request carries, oldest first."""
+    return [
+        block
+        for message in request["messages"]
+        if message["role"] == "user" and isinstance(message["content"], list)
+        for block in message["content"]
+    ]
+
+
+@pytest.mark.parametrize(
+    ("open_hours", "readings", "window", "bucket", "expected"),
+    [
+        pytest.param(
+            None,
+            [(5, 16), (24.0, 18), (30.0, 19), (30.2, 21), (48.0, 25), (50, 26)],
+            (24, 48),
+            "30m",
+            # A reading at the start is in, one at the end is out.
+            [(24.0, 18.0, 18.0, 18.0), (30.0, 20.0, 19.0, 21.0)],
+            id="day-2",
+        ),
+        pytest.param(
+            3,
+            [(1, 18), (2, 19)],
+            (0, 250000),
+            "5m",
+            [(1.0, 18.0, 18.0, 18.0), (2.0, 19.0, 19.0, 19.0)],
+            id="open-batch-is-clipped-to-now",
+        ),
+    ],
+)
+def test_ask_looks_up_a_periods_readings(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    open_hours: int | None,
+    readings: list[tuple[float, float]],
+    window: tuple[int, int],
+    bucket: str,
+    expected: list[tuple[float, float, float, float]],
+) -> None:
+    device_id, device = make_device("vessel-a")
+    start = JAN_10 if open_hours is None else datetime.now(UTC) - timedelta(hours=open_hours)
+    post_readings(
+        client,
+        device,
+        [("temperature_c", value, start + timedelta(hours=hour)) for hour, value in readings],
+    )
+    batch_id = make_batch(device_id, start, JAN_20 if open_hours is None else None)
+    lookup = {"metric": "temperature_c", "start_hour": window[0], "end_hour": window[1]}
+    model.turns = [{"tools": [("get_readings", lookup)], "deltas": ["Let me check."]}]
+
+    res = _ask(client, user_headers, batch_id)
+
+    assert res.status_code == 200
+    assert res.text == "Let me check.\n\n" + "".join(model.deltas)
+    first, second = model.requests
+    assert (second["system"], second["tools"]) == (first["system"], first["tools"])
+    question, called, returned = second["messages"]
+    assert [question] == first["messages"]
+    assert called == {
+        "role": "assistant",
+        "content": [
+            {"type": "thinking", "thinking": "private reasoning", "signature": "sig"},
+            {"type": "text", "text": "Let me check."},
+            {"type": "tool_use", "id": "toolu_1_0", "name": "get_readings", "input": lookup},
+        ],
+    }
+    [result] = returned["content"]
+    assert (result["type"], result["tool_use_id"], result["is_error"]) == (
+        "tool_result",
+        "toolu_1_0",
+        False,
+    )
+    assert json.loads(result["content"]) == {
+        "metric": "temperature_c",
+        "bucket": bucket,
+        "readings": [
+            dict(zip(("hour", "avg", "min", "max"), row, strict=True)) for row in expected
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        pytest.param(("get_readings", {**DAY_2, "end_hour": 24}), id="empty-period"),
+        pytest.param(("get_readings", {**DAY_2, "start_hour": -1}), id="negative-hour"),
+        pytest.param(("get_readings", {**DAY_2, "metric": "colour"}), id="unknown-metric"),
+        pytest.param(("get_readings", {**DAY_2, "batch_id": 1}), id="extra-field"),
+        pytest.param(("get_readings", {**DAY_2, "batch": 99}), id="unknown-batch"),
+        pytest.param(("delete_batch", DAY_2), id="unknown-tool"),
+        pytest.param(
+            ("get_readings", {**DAY_2, "start_hour": 0, "end_hour": 2400}), id="period-too-long"
+        ),
+    ],
+)
+def test_ask_refuses_bad_lookups(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    call: tuple[str, dict[str, object]],
+) -> None:
+    device_id, device = make_device("vessel-a")
+    post_readings(client, device, [("temperature_c", 17.25, JAN_1 + timedelta(hours=30))])
+    batch_id = make_batch(device_id, JAN_1, JAN_1 + timedelta(days=100))
+    model.turns = [{"tools": [call]}]
+
+    res = _ask(client, user_headers, batch_id)
+
+    assert (res.status_code, res.text) == (200, "".join(model.deltas))
+    [result] = _results(model.requests[1])
+    assert result["is_error"] is True
+    assert "17.25" not in result["content"]
+
+
+@pytest.mark.parametrize(
+    ("turns", "requests", "capped"),
+    [
+        pytest.param([{"tools": [LOOKUP]}] * 7, 8, True, id="seven-turns"),
+        pytest.param([{"tools": [LOOKUP] * 7}], 2, True, id="seven-calls-in-one-turn"),
+        pytest.param([{"tools": [LOOKUP]}] * 10, 8, True, id="keeps-calling-without-tools"),
+        pytest.param([{"tools": [LOOKUP]}] * 6, 7, False, id="exactly-six"),
+    ],
+)
+def test_ask_caps_lookups(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    turns: list[dict[str, Any]],
+    requests: int,
+    capped: bool,
+) -> None:
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10, JAN_20)
+    model.turns = list(turns)
+
+    res = _ask(client, user_headers, batch_id)
+
+    assert res.status_code == 200
+    assert res.text.endswith(LOOKUP_LIMIT) is capped
+    assert len(model.requests) == requests
+    errors = [result["is_error"] for result in _results(model.requests[-1])]
+    assert errors == [False] * 6 + [True] * capped
+    last_choice = {"type": "none"} if capped else None
+    assert [r.get("tool_choice") for r in model.requests] == [None] * (requests - 1) + [last_choice]
+
+
+def test_ask_lookup_turn_failure_is_interrupted(
+    client: TestClient,
+    user_headers: dict[str, str],
+    make_device: MakeDevice,
+    make_batch: MakeBatch,
+    model: FakeModel,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    model.turns = [{"tools": [LOOKUP]}, {"error_status": 500}]
+    batch_id = make_batch(make_device("vessel-a")[0], JAN_10)
+
+    res = _ask(client, user_headers, batch_id)
+
+    assert (res.status_code, res.text) == (200, "\n\n" + INTERRUPTED)
+    assert "status 500" in caplog.text
+    assert MODEL_API_KEY not in res.text + caplog.text

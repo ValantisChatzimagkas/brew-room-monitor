@@ -1,8 +1,10 @@
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 from sqlalchemy import ColumnElement, FrameClause, FrameClauseType, func, or_
 from sqlalchemy import select as select_columns  # sqlmodel's `select` types at most 4 columns
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -17,6 +19,7 @@ from app.models import (
     BatchDetail,
     BatchPublic,
     BatchUpdate,
+    BucketSize,
     Device,
     Metric,
     MetricSummary,
@@ -24,10 +27,19 @@ from app.models import (
     TemperatureNote,
     User,
     YeastFit,
+    bucket_duration,
     utcnow,
 )
-from app.services.ask import DEFAULT_ASK_MODEL, ModelUnavailable, batch_context, open_answer
-from app.services.batches import batch_readings_filter
+from app.services.ask import (
+    DEFAULT_ASK_MODEL,
+    LookupFailed,
+    ModelUnavailable,
+    ReadingsLookup,
+    RunLookup,
+    batch_context,
+    open_answer,
+)
+from app.services.batches import batch_readings_filter, bucket_count, reading_buckets
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
     EARLY_PHASE,
@@ -47,6 +59,8 @@ _EARLIEST = datetime(2000, 1, 1, tzinfo=UTC)
 # A reading stands for the time until the next one; a longer gap means the sensor was off, so the
 # earlier reading counts at most this long.
 _READING_SPAN_CAP = timedelta(hours=1)
+# Rows one of Ask's readings lookups may return.
+_MAX_LOOKUP_BUCKETS = 50
 
 
 @router.get("")
@@ -91,24 +105,87 @@ def ask_batch(
     user: UserDep,
     settings: SettingsDep,
 ) -> StreamingResponse:
-    """The answer as plain text chunks. A cut-off, declined or interrupted one ends with a
-    bracketed sentence that says so."""
+    """The answer as plain text chunks. A cut-off, declined or interrupted one, or one that hit the
+    lookup limit, ends with a bracketed sentence that says so."""
     batch = get_batch_or_404(session, batch_id, user)
     key = settings.anthropic_api_key
     if key is None or not settings.ask_available:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Ask is not configured")
     detail = _batch_detail(session, batch, settings)
-    context = batch_context(detail, session.get_one(Device, batch.device_id).kind, utcnow())
+    now = utcnow()
+    context = batch_context(detail, session.get_one(Device, batch.device_id).kind, now)
     # The session dependency ends only after the response: don't hold a connection while the model
     # writes.
     session.close()
     try:
         answer = open_answer(
-            key.get_secret_value(), DEFAULT_ASK_MODEL, context, payload.question, payload.history
+            key.get_secret_value(),
+            DEFAULT_ASK_MODEL,
+            context,
+            payload.question,
+            payload.history,
+            _lookup_runner(session, batch, now),
         )
     except ModelUnavailable:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The model request failed") from None
     return StreamingResponse(answer, media_type="text/plain; charset=utf-8")
+
+
+def _lookup_runner(session: Session, batch: Batch, now: datetime) -> RunLookup:
+    """Runs the model's lookups while the answer streams. `batch` is the caller's (checked by the
+    route), and a lookup names a batch by number only, never by a database id."""
+
+    def run(name: str, arguments: object) -> str:
+        if name != "get_readings":
+            raise LookupFailed("Unknown tool")
+        try:
+            lookup = ReadingsLookup.model_validate(arguments)
+        except ValidationError as exc:
+            errors = (f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+            raise LookupFailed("; ".join(errors)) from None
+        if lookup.batch != 0:
+            raise LookupFailed("Unknown batch number")
+        try:
+            return _readings_result(session, batch, lookup, now)
+        finally:
+            session.close()  # as above: not held while the model writes
+
+    return run
+
+
+def _readings_result(session: Session, batch: Batch, lookup: ReadingsLookup, now: datetime) -> str:
+    start = batch.started_at + timedelta(hours=lookup.start_hour)
+    end = min(batch.started_at + timedelta(hours=lookup.end_hour), batch.ended_at or now)
+    size = next(
+        (
+            s
+            for s in BucketSize  # finest first
+            if bucket_count(start, end, bucket_duration(s)) <= _MAX_LOOKUP_BUCKETS
+        ),
+        None,
+    )
+    if size is None:
+        raise LookupFailed("The period is too long: ask for a shorter one")
+    rows = reading_buckets(
+        session,
+        batch,
+        lookup.metric,
+        bucket_duration(size),
+        since=start,
+        until=end,
+        origin=batch.started_at,
+    )
+    readings = [
+        {
+            # 2 places keep 5-minute buckets apart.
+            "hour": round((bucket_start - batch.started_at) / timedelta(hours=1), 2),
+            "avg": round(avg, 3),
+            "min": low,
+            "max": high,
+        }
+        for bucket_start, avg, low, high in rows
+    ]
+    return json.dumps({"metric": lookup.metric, "bucket": size, "readings": readings})
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

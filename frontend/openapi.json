@@ -252,7 +252,7 @@
           "batches"
         ],
         "summary": "Ask Batch",
-        "description": "The answer as plain text chunks. A cut-off, declined or interrupted one ends with a\nbracketed sentence that says so.",
+        "description": "The answer as plain text chunks. A cut-off, declined or interrupted one, or one that hit the\nlookup limit, ends with a bracketed sentence that says so.",
         "operationId": "ask_batch",
         "security": [
           {
