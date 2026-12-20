@@ -147,6 +147,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Hops */
+        get: operations["list_hops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locations": {
         parameters: {
             query?: never;
@@ -484,6 +501,53 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * Hop
+         * @description One variety of the read-only catalog (`app/catalog/hops.json`). Not a table.
+         *
+         *     No field has a default, so the file states every `null`.
+         */
+        Hop: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Aliases */
+            aliases: string[];
+            /** Origin */
+            origin: string;
+            purpose: components["schemas"]["HopPurpose"];
+            /** Alpha Acid Min Pct */
+            alpha_acid_min_pct: number;
+            /** Alpha Acid Max Pct */
+            alpha_acid_max_pct: number;
+            /** Beta Acid Min Pct */
+            beta_acid_min_pct: number | null;
+            /** Beta Acid Max Pct */
+            beta_acid_max_pct: number | null;
+            /** Total Oil Min Ml Per 100G */
+            total_oil_min_ml_per_100g: number | null;
+            /** Total Oil Max Ml Per 100G */
+            total_oil_max_ml_per_100g: number | null;
+            /** Aroma Tags */
+            aroma_tags: string[];
+            /** Best For */
+            best_for: string[];
+            /** Notes */
+            notes: string;
+            /** Substitutes */
+            substitutes: string[];
+            /**
+             * Source Url
+             * Format: uri
+             */
+            source_url: string;
+            /**
+             * Source Checked On
+             * Format: date
+             */
+            source_checked_on: string;
+        };
         /** HopAddition */
         HopAddition: {
             /** Name */
@@ -495,6 +559,11 @@ export interface components {
             /** Boil Time Min */
             boil_time_min: number;
         };
+        /**
+         * HopPurpose
+         * @enum {string}
+         */
+        HopPurpose: "bittering" | "aroma" | "dual";
         /** IngestResult */
         IngestResult: {
             /** Accepted */
@@ -1128,6 +1197,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_hops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hop"][];
                 };
             };
         };

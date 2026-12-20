@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import Field, TypeAdapter
 
 from app.models import Yeast
+from app.services.catalog import parse_entries
 
 _FILE = Path(__file__).parents[1] / "catalog" / "yeasts.json"
 _ADAPTER = TypeAdapter(Annotated[list[Yeast], Field(max_length=200)])
@@ -13,10 +14,7 @@ _ADAPTER = TypeAdapter(Annotated[list[Yeast], Field(max_length=200)])
 
 def parse_catalog(raw: bytes) -> list[Yeast]:
     """Raises ValueError on a bad entry or a repeated id."""
-    strains = _ADAPTER.validate_json(raw)
-    if len({s.id for s in strains}) != len(strains):
-        raise ValueError("duplicate yeast id")
-    return strains
+    return parse_entries(_ADAPTER, raw)
 
 
 CATALOG = parse_catalog(_FILE.read_bytes())
