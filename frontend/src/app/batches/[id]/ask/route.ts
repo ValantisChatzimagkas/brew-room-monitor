@@ -1,4 +1,5 @@
 import { getApi } from "@/lib/api/client";
+import { parseAskBody } from "@/lib/ask";
 import { parseId } from "@/lib/history";
 
 /**
@@ -14,14 +15,12 @@ export async function POST(request: Request, ctx: RouteContext<"/batches/[id]/as
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return new Response(null, { status: 415 });
   }
-  const body: unknown = await request.json().catch(() => null);
-  if (typeof body !== "object" || body === null || !("question" in body) || typeof body.question !== "string") {
-    return new Response(null, { status: 422 });
-  }
+  const body = parseAskBody(await request.json().catch(() => null));
+  if (body === null) return new Response(null, { status: 422 });
 
   const { response } = await api.POST("/api/v1/batches/{batch_id}/ask", {
     params: { path: { batch_id: id } },
-    body: { question: body.question },
+    body,
     parseAs: "stream",
     signal: request.signal,
   });

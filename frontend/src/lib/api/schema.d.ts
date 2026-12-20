@@ -68,8 +68,8 @@ export interface paths {
         put?: never;
         /**
          * Ask Batch
-         * @description The answer as plain text chunks. A cut-off, declined or interrupted one ends with a
-         *     bracketed sentence that says so.
+         * @description The answer as plain text chunks. A cut-off, declined or interrupted one, or one that hit the
+         *     lookup limit, ends with a bracketed sentence that says so.
          */
         post: operations["ask_batch"];
         delete?: never;
@@ -287,6 +287,18 @@ export interface components {
         AskRequest: {
             /** Question */
             question: string;
+            /** History */
+            history?: components["schemas"]["AskTurn"][];
+        };
+        /**
+         * AskTurn
+         * @description One earlier exchange, as the browser kept it: client-supplied, so two strings and no more.
+         */
+        AskTurn: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
         };
         /** BatchCreate */
         BatchCreate: {

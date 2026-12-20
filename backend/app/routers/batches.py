@@ -1,12 +1,17 @@
+import json
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import ColumnElement, FrameClause, FrameClauseType, func, or_
 from sqlalchemy import select as select_columns  # sqlmodel's `select` types at most 4 columns
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlmodel import Session, col, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from app.config import Settings
 from app.deps import SessionDep, SettingsDep, UserDep, get_batch_or_404, owned, save_or_conflict
@@ -17,17 +22,31 @@ from app.models import (
     BatchDetail,
     BatchPublic,
     BatchUpdate,
+    BucketSize,
     Device,
+    DeviceKind,
     Metric,
     MetricSummary,
     Reading,
     TemperatureNote,
     User,
     YeastFit,
+    bucket_duration,
     utcnow,
 )
-from app.services.ask import DEFAULT_ASK_MODEL, ModelUnavailable, batch_context, open_answer
-from app.services.batches import batch_readings_filter
+from app.services.ask import (
+    DEFAULT_ASK_MODEL,
+    MAX_EARLIER_BATCHES,
+    LookupFailed,
+    ModelUnavailable,
+    ReadingsLookup,
+    RunLookup,
+    SummaryLookup,
+    batch_context,
+    earlier_batches_context,
+    open_answer,
+)
+from app.services.batches import batch_readings_filter, bucket_count, reading_buckets
 from app.services.insights import (
     EARLY_HOT_MARGIN_C,
     EARLY_PHASE,
@@ -47,6 +66,8 @@ _EARLIEST = datetime(2000, 1, 1, tzinfo=UTC)
 # A reading stands for the time until the next one; a longer gap means the sensor was off, so the
 # earlier reading counts at most this long.
 _READING_SPAN_CAP = timedelta(hours=1)
+# Rows one of Ask's readings lookups may return.
+_MAX_LOOKUP_BUCKETS = 50
 
 
 @router.get("")
@@ -57,11 +78,7 @@ def list_batches(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[BatchPublic]:
     # A foreign device id simply matches no rows, like an unknown one.
-    query = owned(
-        select(Batch).join(Device, col(Device.id) == col(Batch.device_id)),
-        col(Device.owner_id),
-        user,
-    )
+    query = _owned_batches(user)
     if device_id is not None:
         query = query.where(col(Batch.device_id) == device_id)
     # Running first (false sorts first), before `limit`, so an old running batch never drops off.
@@ -69,6 +86,15 @@ def list_batches(
         col(Batch.ended_at).is_not(None), col(Batch.started_at).desc(), col(Batch.id).desc()
     ).limit(limit)
     return [BatchPublic.model_validate(b) for b in session.exec(query).all()]
+
+
+def _owned_batches(user: User) -> SelectOfScalar[Batch]:
+    """The batches on the user's devices, with `Device` joined."""
+    return owned(
+        select(Batch).join(Device, col(Device.id) == col(Batch.device_id)),
+        col(Device.owner_id),
+        user,
+    )
 
 
 @router.get("/{batch_id}")
@@ -91,22 +117,126 @@ def ask_batch(
     user: UserDep,
     settings: SettingsDep,
 ) -> StreamingResponse:
-    """The answer as plain text chunks. A cut-off, declined or interrupted one ends with a
-    bracketed sentence that says so."""
+    """The answer as plain text chunks. A cut-off, declined or interrupted one, or one that hit the
+    lookup limit, ends with a bracketed sentence that says so."""
     batch = get_batch_or_404(session, batch_id, user)
     key = settings.anthropic_api_key
     if key is None or not settings.ask_available:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Ask is not configured")
     detail = _batch_detail(session, batch, settings)
-    context = batch_context(detail, session.get_one(Device, batch.device_id).kind, utcnow())
+    now = utcnow()
+    context = batch_context(detail, session.get_one(Device, batch.device_id).kind, now)
     # The session dependency ends only after the response: don't hold a connection while the model
     # writes.
     session.close()
     try:
-        answer = open_answer(key.get_secret_value(), DEFAULT_ASK_MODEL, context, payload.question)
+        answer = open_answer(
+            key.get_secret_value(),
+            DEFAULT_ASK_MODEL,
+            context,
+            payload.question,
+            payload.history,
+            _lookup_runner(session, user, batch, settings, now),
+        )
     except ModelUnavailable:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The model request failed") from None
     return StreamingResponse(answer, media_type="text/plain; charset=utf-8")
+
+
+def _lookup_runner(
+    session: Session, user: User, batch: Batch, settings: Settings, now: datetime
+) -> RunLookup:
+    """Runs the model's lookups while the answer streams. `batch` is the caller's (checked by the
+    route). A lookup names a batch by number, never by a database id: 0 is `batch`, and the rest
+    index the list of the caller's earlier batches, so no input reaches anyone else's rows."""
+
+    @cache  # one list per request, so a number means the same batch in every lookup
+    def earlier() -> Sequence[tuple[Batch, DeviceKind]]:
+        return _earlier_batches(session, batch, user)
+
+    def numbered(number: int) -> Batch:
+        if number == 0:
+            return batch
+        if number > len(earlier()):
+            raise LookupFailed("Unknown batch number")
+        return earlier()[number - 1][0]
+
+    def look_up(name: str, arguments: object) -> str:
+        if name == "list_earlier_batches":
+            return earlier_batches_context(earlier(), batch, now)
+        if name == "get_batch_summary":
+            target = numbered(_lookup_input(SummaryLookup, arguments).batch)
+            kind = session.get_one(Device, target.device_id).kind
+            return batch_context(_batch_detail(session, target, settings), kind, now)
+        if name == "get_readings":
+            lookup = _lookup_input(ReadingsLookup, arguments)
+            return _readings_result(session, numbered(lookup.batch), lookup, now)
+        raise LookupFailed("Unknown tool")
+
+    def run(name: str, arguments: object) -> str:
+        try:
+            return look_up(name, arguments)
+        finally:
+            session.close()  # as above: not held while the model writes
+
+    return run
+
+
+def _lookup_input[T: BaseModel](model: type[T], arguments: object) -> T:
+    try:
+        return model.model_validate(arguments)
+    except ValidationError as exc:
+        errors = (f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+        raise LookupFailed("; ".join(errors)) from None
+
+
+def _earlier_batches(session: Session, batch: Batch, user: User) -> list[tuple[Batch, DeviceKind]]:
+    """The user's batches started before `batch`, newest first, each with its device's kind."""
+    started_at, ended_at = col(Batch.started_at), col(Batch.ended_at)
+    query = (
+        _owned_batches(user)
+        # A zero-length batch voids a mistake: nothing was brewed.
+        .where(started_at < batch.started_at, or_(ended_at.is_(None), ended_at > started_at))
+        .order_by(started_at.desc(), col(Batch.id).desc())
+        .limit(MAX_EARLIER_BATCHES)
+        .add_columns(col(Device.kind))
+    )
+    return [(row, kind) for row, kind in session.execute(query).all()]
+
+
+def _readings_result(session: Session, batch: Batch, lookup: ReadingsLookup, now: datetime) -> str:
+    start = batch.started_at + timedelta(hours=lookup.start_hour)
+    end = min(batch.started_at + timedelta(hours=lookup.end_hour), batch.ended_at or now)
+    size = next(
+        (
+            s
+            for s in BucketSize  # finest first
+            if bucket_count(start, end, bucket_duration(s)) <= _MAX_LOOKUP_BUCKETS
+        ),
+        None,
+    )
+    if size is None:
+        raise LookupFailed("The period is too long: ask for a shorter one")
+    rows = reading_buckets(
+        session,
+        batch,
+        lookup.metric,
+        bucket_duration(size),
+        since=start,
+        until=end,
+        origin=batch.started_at,
+    )
+    readings = [
+        {
+            # 2 places keep 5-minute buckets apart.
+            "hour": round((bucket_start - batch.started_at) / timedelta(hours=1), 2),
+            "avg": round(avg, 3),
+            "min": low,
+            "max": high,
+        }
+        for bucket_start, avg, low, high in rows
+    ]
+    return json.dumps({"metric": lookup.metric, "bucket": size, "readings": readings})
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

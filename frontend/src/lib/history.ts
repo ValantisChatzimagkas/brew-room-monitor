@@ -86,7 +86,7 @@ export function toBucketPoints(buckets: readonly ReadingBucket[]): BucketPoint[]
   }));
 }
 
-/** The most grid-aligned buckets a window of this span can touch (same formula as the backend's `_bucket_count`). */
+/** The most grid-aligned buckets a window of this span can touch (same formula as the backend's `bucket_count`). */
 function bucketCount(spanMs: number, bucketMs: number): number {
   if (spanMs <= 0) return 0;
   return Math.ceil(spanMs / bucketMs) + 1;
