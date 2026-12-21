@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -26,14 +27,24 @@ const ERRORS: Partial<Record<number, string>> = {
 /** "Ask" button that opens an inline panel: a conversation about the batch, answered as it is written. */
 export function AskBatch({ batchId }: { batchId: number }) {
   const [open, setOpen] = useState(false);
+  const askButton = useRef<HTMLButtonElement>(null);
   if (!open) {
     return (
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button ref={askButton} variant="outline" size="sm" onClick={() => setOpen(true)}>
         Ask
       </Button>
     );
   }
-  return <AskPanel batchId={batchId} onClose={() => setOpen(false)} />;
+  return (
+    <AskPanel
+      batchId={batchId}
+      onClose={() => {
+        // The Ask button exists only once the panel has unmounted, so focus it after a synchronous re-render.
+        flushSync(() => setOpen(false));
+        askButton.current?.focus();
+      }}
+    />
+  );
 }
 
 /** Mounted only while open, so closing drops the conversation and stops the request. */
@@ -42,6 +53,7 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   // Runs on close, and when Next hides the route in <Activity>, which keeps this state.
   useEffect(
@@ -102,6 +114,7 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
           <div className="flex gap-2">
             <Input
               id="ask-question"
+              ref={input}
               // The panel mounts only on the "Ask" click, which removes the button that had focus.
               autoFocus
               value={question}
@@ -120,7 +133,17 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
       {exchanges.length === 0 ? (
         <div className="flex flex-wrap gap-2">
           {SUGGESTED_QUESTIONS.map((suggested) => (
-            <Button key={suggested} type="button" variant="outline" size="sm" onClick={() => void ask(suggested)}>
+            <Button
+              key={suggested}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // This button is removed when the chat view replaces it, so move focus off it first.
+                input.current?.focus();
+                void ask(suggested);
+              }}
+            >
               {suggested}
             </Button>
           ))}
