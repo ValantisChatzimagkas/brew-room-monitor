@@ -102,6 +102,8 @@ function AskPanel({ batchId, onClose }: { batchId: number; onClose: () => void }
           <div className="flex gap-2">
             <Input
               id="ask-question"
+              // The panel mounts only on the "Ask" click, which removes the button that had focus.
+              autoFocus
               value={question}
               maxLength={1000}
               onChange={(e) => setQuestion(e.target.value)}
