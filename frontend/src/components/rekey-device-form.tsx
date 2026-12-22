@@ -51,7 +51,7 @@ function Inner({ deviceId, deviceName, onDone }: { deviceId: number; deviceName:
 
   return (
     <form action={formAction} className="flex max-w-md flex-col gap-3">
-      <p className="text-sm">
+      <p className="text-label">
         {deviceName}&apos;s current token stops working now. It can&apos;t send readings until you flash the new
         token.
       </p>

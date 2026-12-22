@@ -1,18 +1,20 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
 import { findDevice, getApi, listStrainOptions } from "@/lib/api/client";
 import { blockingBatch, parseId } from "@/lib/history";
 
+export const metadata: Metadata = { title: "Start a batch" };
+
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <NewBatch params={params} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <NewBatch params={params} />
+    </Suspense>
   );
 }
 
@@ -31,10 +33,7 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
 
   return (
     <>
-      <Link href={`/devices/${id}`} className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
-        ← {device.name}
-      </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Start a batch</h1>
+      <PageHeader title="Start a batch" back={{ href: `/devices/${id}`, label: device.name }} />
       {device.revoked_at !== null ? (
         <p className="text-muted-foreground">This device is revoked, so it can&apos;t start a batch.</p>
       ) : blocking?.ended_at === null ? (

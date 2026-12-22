@@ -1,5 +1,6 @@
 import { Settings } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -7,6 +8,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchTable } from "@/components/batch-table";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
+import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,17 +32,21 @@ import { deviceStatus, noRecentDataText } from "@/lib/status";
 
 const BATCHES_LIMIT = 10;
 
+export async function generateMetadata({ params }: PageProps<"/devices/[id]">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const device = id === null ? undefined : await findDevice(id);
+  if (!device) notFound();
+  return { title: device.name };
+}
+
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
-        ← Dashboard
-      </Link>
+    <>
       <Suspense fallback={<p className="text-muted-foreground">Loading readings…</p>}>
         <DeviceDetail params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 
@@ -89,29 +95,35 @@ async function DeviceDetail({
 
   return (
     <>
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold">{device.name}</h1>
-        <p className="text-muted-foreground">
-          {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
-        </p>
-        {status === "stale" && <p className="text-stale">{noRecentDataText(latest, now)}</p>}
-        {device.revoked_at !== null && (
-          <span className="text-muted-foreground">
-            Revoked <LocalDateTime iso={device.revoked_at} />
-          </span>
-        )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {canStart && (
-            <Link href={`/devices/${id}/batches/new`} className={buttonVariants()}>
-              Start batch
+      <PageHeader
+        title={device.name}
+        back={{ href: "/", label: "Dashboard" }}
+        meta={
+          <>
+            {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
+            {device.revoked_at !== null && (
+              <>
+                {" · Revoked "}
+                <LocalDateTime iso={device.revoked_at} />
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            {canStart && (
+              <Link href={`/devices/${id}/batches/new`} className={buttonVariants()}>
+                Start batch
+              </Link>
+            )}
+            <Link href={`/devices/${id}/settings`} className={buttonVariants({ variant: "outline" })}>
+              <Settings aria-hidden="true" />
+              Settings
             </Link>
-          )}
-          <Link href={`/devices/${id}/settings`} className={buttonVariants({ variant: "outline" })}>
-            <Settings aria-hidden="true" />
-            Settings
-          </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
+      {status === "stale" && <p className="mb-4 text-stale">{noRecentDataText(latest, now)}</p>}
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
           <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>
@@ -141,7 +153,7 @@ async function DeviceDetail({
         </div>
       )}
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Batches</h2>
+        <h2 className="mb-3 text-heading">Batches</h2>
         <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
           <DeviceBatches device={device} batches={batchList.data} canStart={canStart} now={now} />
         </Suspense>
@@ -183,7 +195,7 @@ async function DeviceBatches({
   return (
     <>
       {batches.length === BATCHES_LIMIT && (
-        <p className="mb-2 text-sm text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
+        <p className="mb-2 text-label text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
       )}
       <BatchTable
         batches={batches}

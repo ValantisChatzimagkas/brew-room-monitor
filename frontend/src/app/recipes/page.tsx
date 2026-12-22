@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApi } from "@/lib/api/client";
 import { formatInput } from "@/lib/recipe";
@@ -10,15 +12,17 @@ import { formatAge } from "@/lib/time";
 // The route's max; an older recipe beyond it is not listed.
 const RECIPES_LIMIT = 500;
 
+export const metadata: Metadata = { title: "Recipes" };
+
 export default function RecipesPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Recipes</h1>
+    <>
+      <PageHeader title="Recipes" />
       <Suspense fallback={<p className="text-muted-foreground">Loading recipes…</p>}>
         <RecipeList />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 
@@ -36,7 +40,7 @@ async function RecipeList() {
   return (
     <>
       {list.data.length === RECIPES_LIMIT && (
-        <p className="mb-2 text-sm text-muted-foreground">Showing {RECIPES_LIMIT} recipes, newest first.</p>
+        <p className="mb-2 text-label text-muted-foreground">Showing {RECIPES_LIMIT} recipes, newest first.</p>
       )}
       <Table>
         <TableHeader>

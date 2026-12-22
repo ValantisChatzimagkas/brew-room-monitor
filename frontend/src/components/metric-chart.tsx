@@ -28,8 +28,8 @@ export function MetricChart({
 }) {
   const { label, decimals } = METRIC_INFO[metric];
   const config: ChartConfig = {
-    value: { label, color: "var(--primary)" },
-    range: { label: "Min–max", color: "var(--primary)" },
+    value: { label, color: "var(--color-series)" },
+    range: { label: "Min–max", color: "var(--color-series)" },
   };
   // Bucketed points carry their min-max; raw readings don't, and get no envelope.
   const hasRange = points.some((p) => "range" in p);
@@ -133,7 +133,7 @@ export function MetricChart({
         </ComposedChart>
       </ChartContainer>
       {yeastRange && (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-label text-muted-foreground">
           <span className="text-out-of-range">▲</span> above range · <span className="text-out-of-range">▼</span> below
           range · Shaded: yeast range
         </p>

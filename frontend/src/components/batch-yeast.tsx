@@ -9,7 +9,7 @@ import { formatYeastRange, yeastRange, yeastSplit } from "@/lib/yeast";
  */
 export function BatchYeast({ batch, strain }: { batch: BatchDetail; strain?: Yeast }) {
   return (
-    <div className="mb-4 text-sm">
+    <div className="mb-4 text-label">
       <YeastLine batch={batch} />
       {batch.yeast_fit !== null && (
         <p className="tabular-nums">
@@ -31,7 +31,7 @@ export function BatchYeast({ batch, strain }: { batch: BatchDetail; strain?: Yea
 function AboutStrain({ strain }: { strain: Yeast }) {
   return (
     <div className="mt-3 max-w-prose">
-      <h2 className="font-medium">About {strain.name}</h2>
+      <h2 className="text-heading">About {strain.name}</h2>
       <CatalogNotes
         notes={strain.notes}
         styles={strain.best_for}

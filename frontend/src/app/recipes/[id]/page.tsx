@@ -1,22 +1,25 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getApi, type RecipeDetail } from "@/lib/api/client";
+import { loadRecipe, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
 import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers } from "@/lib/recipe";
 
+export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const recipe = id === null ? undefined : await loadRecipe(id);
+  if (!recipe) notFound();
+  return { title: recipe.name };
+}
+
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/recipes" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
-        ← Recipes
-      </Link>
-      <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
-        <RecipeView params={params} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
+      <RecipeView params={params} />
+    </Suspense>
   );
 }
 
@@ -25,25 +28,21 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
   const id = parseId(rawId);
   if (id === null) notFound();
 
-  const api = await getApi();
-  // A foreign recipe answers 404 like a missing one.
-  const result = await api.GET("/api/v1/recipes/{recipe_id}", { params: { path: { recipe_id: id } } });
-  if (result.response.status === 404) notFound();
-  if (result.error) throw new Error("Failed to load data from the API");
-  const recipe = result.data;
+  const recipe = await loadRecipe(id);
+  if (!recipe) notFound();
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{recipe.name}</h1>
+      <PageHeader title={recipe.name} back={{ href: "/recipes", label: "Recipes" }} />
       <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
         {formatRecipeNumbers(recipe.numbers).map(({ label, value }) => (
           <div key={label}>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+            <dt className="text-label text-muted-foreground">{label}</dt>
+            <dd className="text-stat tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="text-sm">
+      <div className="text-label">
         <p>Batch volume: {formatInput(recipe.volume_l)} L</p>
         {/* Optional in the generated type (the field has a default), though the API always sends it. */}
         {typeof recipe.boil_volume_l === "number" && <p>Boil volume: {formatInput(recipe.boil_volume_l)} L</p>}
@@ -53,11 +52,11 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
         </p>
       </div>
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Fermentables</h2>
+        <h2 className="mb-3 text-heading">Fermentables</h2>
         <Fermentables additions={recipe.fermentable_additions} />
       </section>
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Hops</h2>
+        <h2 className="mb-3 text-heading">Hops</h2>
         <Hops additions={recipe.hop_additions ?? []} />
       </section>
     </>

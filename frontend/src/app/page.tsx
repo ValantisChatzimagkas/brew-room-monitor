@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
 import { LocalDateTime } from "@/components/local-date-time";
+import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StartBatchLink } from "@/components/start-batch";
@@ -17,15 +19,19 @@ import { deviceStatus, noRecentDataText } from "@/lib/status";
 import { formatAge, sharedAge } from "@/lib/time";
 import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
 
+export const metadata: Metadata = { title: "Dashboard" };
+
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Brew Room Monitor</h1>
-        <Link href="/devices/new" className={buttonVariants({ variant: "outline" })}>
-          Register a device
-        </Link>
-      </div>
+    <>
+      <PageHeader
+        title="Dashboard"
+        actions={
+          <Link href="/devices/new" className={buttonVariants({ variant: "outline" })}>
+            Register a device
+          </Link>
+        }
+      />
       <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
         <RunningBatches />
       </Suspense>
@@ -33,7 +39,7 @@ export default function Home() {
         <DeviceList />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 
@@ -56,7 +62,7 @@ async function RunningBatches() {
 
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-lg font-medium">Running batches</h2>
+      <h2 className="mb-3 text-heading">Running batches</h2>
       {rows.length === 0 ? (
         <div className="flex flex-wrap items-center gap-4">
           <p className="text-muted-foreground">No batch is running.</p>
@@ -95,7 +101,7 @@ async function RunningBatches() {
               );
             })}
           </ul>
-          {anyAmbientStatus && <p className="mt-2 text-sm text-muted-foreground">{AMBIENT_CAVEAT}</p>}
+          {anyAmbientStatus && <p className="mt-2 text-label text-muted-foreground">{AMBIENT_CAVEAT}</p>}
         </>
       )}
     </section>
@@ -143,7 +149,7 @@ async function DeviceList() {
     <div className="grid gap-8">
       {groupByRoom(entries).map((group) => (
         <section key={group.room ?? "no-room"}>
-          <h2 className="mb-3 text-lg font-medium">{group.room ?? "No room"}</h2>
+          <h2 className="mb-3 text-heading">{group.room ?? "No room"}</h2>
           <ul className="grid gap-4 sm:grid-cols-2">
             {group.items.map(({ device, latest }) => (
               <DeviceCard key={device.id} device={device} latest={latest} now={now} />
@@ -169,10 +175,10 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
               </Link>
             </h3>
             {status === "stale" && (
-              <span className="text-sm font-normal text-stale">{noRecentDataText(latest, now)}</span>
+              <span className="text-label font-normal text-stale">{noRecentDataText(latest, now)}</span>
             )}
             {device.revoked_at && (
-              <span className="text-sm font-normal text-muted-foreground">
+              <span className="text-label font-normal text-muted-foreground">
                 Revoked <LocalDateTime iso={device.revoked_at} />
               </span>
             )}
@@ -187,13 +193,13 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           {status === "waiting" ? (
             <WaitingForReading />
           ) : latest.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No readings yet</p>
+            <p className="text-label text-muted-foreground">No readings yet</p>
           ) : (
-            <dl className={`grid ${shared === null ? "grid-cols-3" : "grid-cols-2"} gap-x-3 gap-y-1 text-sm`}>
+            <dl className={`grid ${shared === null ? "grid-cols-3" : "grid-cols-2"} gap-x-3 gap-y-1 text-label`}>
               {latest.map((r) => (
                 <div key={r.metric} className="contents">
                   <dt className="text-muted-foreground">{METRIC_INFO[r.metric].label}</dt>
-                  <dd className="text-base font-semibold tabular-nums">{formatValue(r.metric, r.value)}</dd>
+                  <dd className="text-stat tabular-nums">{formatValue(r.metric, r.value)}</dd>
                   {shared === null && (
                     <dd className="text-muted-foreground">
                       {formatAge(new Date(r.recorded_at), now)}

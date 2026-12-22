@@ -1,20 +1,20 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { RegisterDeviceForm } from "@/components/register-device-form";
 import { getApi } from "@/lib/api/client";
 
+export const metadata: Metadata = { title: "Register a device" };
+
 export default function NewDevicePage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
-        ← Dashboard
-      </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Register a device</h1>
+    <>
+      <PageHeader title="Register a device" back={{ href: "/", label: "Dashboard" }} />
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <NewDevice />
       </Suspense>
-    </main>
+    </>
   );
 }
 

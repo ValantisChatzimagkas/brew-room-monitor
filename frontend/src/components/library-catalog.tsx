@@ -30,7 +30,7 @@ export function LibraryCatalog({ yeasts, hops }: { yeasts: LibraryEntry[]; hops:
         </div>
       ) : (
         <>
-          <p className="mb-6 text-sm">
+          <p className="mb-6 text-label">
             <a href="#yeasts" className="underline">
               Yeasts ({shownYeasts.length})
             </a>
@@ -60,18 +60,18 @@ function CatalogSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="mb-10">
-      <h2 id={`${id}-title`} className="mb-2 text-lg font-semibold">
+      <h2 id={`${id}-title`} className="mb-2 text-heading">
         {title}
       </h2>
       {entries.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           No {id} match “{query}”.
         </p>
       )}
       <ul className="divide-y">
         {entries.map((entry) => (
-          <li key={entry.id} className="py-4 text-sm">
-            <h3 className="mb-2 text-base font-medium">{entry.name}</h3>
+          <li key={entry.id} className="py-4 text-label">
+            <h3 className="mb-2 font-medium">{entry.name}</h3>
             <dl className="mb-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               {entry.facts.map((fact) => (
                 <div key={fact.label}>

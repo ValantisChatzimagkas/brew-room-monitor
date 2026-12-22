@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { REFRESH_MS } from "@/components/auto-refresh";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 
 export default function Error({ retry }: { error: unknown; retry: () => void }) {
@@ -13,11 +14,12 @@ export default function Error({ retry }: { error: unknown; retry: () => void }) 
   }, [retry]);
 
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <p className="mb-4">Something went wrong talking to the backend.</p>
+    <>
+      <PageHeader title="Something went wrong" />
+      <p className="mb-4">The backend did not answer.</p>
       <Button variant="outline" onClick={() => retry()}>
         Retry
       </Button>
-    </main>
+    </>
   );
 }
