@@ -37,7 +37,7 @@ import { yeastRange, yeastStatus } from "@/lib/yeast";
 
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Link href="/batches" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Batches
       </Link>
@@ -45,7 +45,7 @@ export default function BatchPage({ params, searchParams }: PageProps<"/batches/
         <BatchDetailView params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 

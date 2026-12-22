@@ -18,17 +18,17 @@ export function SiteNav() {
 /** The links alone, so the Suspense fallback can render them with nothing marked. */
 export function SiteNavLinks({ current }: { current: Section | null }) {
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-2">
-      <ToggleLink href="/" active={current === "dashboard"}>
+    <nav aria-label="Main" className="flex flex-wrap gap-1 sm:gap-2">
+      <ToggleLink size="default" href="/" active={current === "dashboard"}>
         Dashboard
       </ToggleLink>
-      <ToggleLink href="/batches" active={current === "batches"}>
+      <ToggleLink size="default" href="/batches" active={current === "batches"}>
         Batches
       </ToggleLink>
-      <ToggleLink href="/recipes" active={current === "recipes"}>
+      <ToggleLink size="default" href="/recipes" active={current === "recipes"}>
         Recipes
       </ToggleLink>
-      <ToggleLink href="/library" active={current === "library"}>
+      <ToggleLink size="default" href="/library" active={current === "library"}>
         Library
       </ToggleLink>
     </nav>

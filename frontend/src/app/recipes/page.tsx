@@ -12,13 +12,13 @@ const RECIPES_LIMIT = 500;
 
 export default function RecipesPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <h1 className="mb-6 text-title">Recipes</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading recipes…</p>}>
         <RecipeList />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 

@@ -9,11 +9,11 @@ import { knownStrainId } from "@/lib/yeast";
 
 export default function EditBatchPage({ params }: PageProps<"/batches/[id]/edit">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <EditBatch params={params} />
       </Suspense>
-    </main>
+    </>
   );
 }
 

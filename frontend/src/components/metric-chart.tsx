@@ -28,8 +28,8 @@ export function MetricChart({
 }) {
   const { label, decimals } = METRIC_INFO[metric];
   const config: ChartConfig = {
-    value: { label, color: "var(--primary)" },
-    range: { label: "Min–max", color: "var(--primary)" },
+    value: { label, color: "var(--series)" },
+    range: { label: "Min–max", color: "var(--series)" },
   };
   // Bucketed points carry their min-max; raw readings don't, and get no envelope.
   const hasRange = points.some((p) => "range" in p);

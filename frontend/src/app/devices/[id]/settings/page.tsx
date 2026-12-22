@@ -13,11 +13,11 @@ import { parseId } from "@/lib/history";
 
 export default function DeviceSettingsPage({ params }: PageProps<"/devices/[id]/settings">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <DeviceSettings params={params} />
       </Suspense>
-    </main>
+    </>
   );
 }
 

@@ -9,14 +9,14 @@ import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers 
 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Link href="/recipes" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Recipes
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
         <RecipeView params={params} />
       </Suspense>
-    </main>
+    </>
   );
 }
 

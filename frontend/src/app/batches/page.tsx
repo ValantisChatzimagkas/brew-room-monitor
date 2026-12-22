@@ -8,13 +8,13 @@ import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/histo
 
 export default function BatchesPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <h1 className="mb-6 text-title">Batches</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
         <BatchList />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 

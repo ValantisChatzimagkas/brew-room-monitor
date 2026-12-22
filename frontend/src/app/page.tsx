@@ -19,7 +19,7 @@ import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeas
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-title">Brew Room Monitor</h1>
         <Link href="/devices/new" className={buttonVariants({ variant: "outline" })}>
@@ -33,7 +33,7 @@ export default function Home() {
         <DeviceList />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 

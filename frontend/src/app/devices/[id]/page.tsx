@@ -32,7 +32,7 @@ const BATCHES_LIMIT = 10;
 
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Link href="/" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Dashboard
       </Link>
@@ -40,7 +40,7 @@ export default function DevicePage({ params, searchParams }: PageProps<"/devices
         <DeviceDetail params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
-    </main>
+    </>
   );
 }
 

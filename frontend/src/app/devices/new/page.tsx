@@ -6,7 +6,7 @@ import { getApi } from "@/lib/api/client";
 
 export default function NewDevicePage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Link href="/" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Dashboard
       </Link>
@@ -14,7 +14,7 @@ export default function NewDevicePage() {
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <NewDevice />
       </Suspense>
-    </main>
+    </>
   );
 }
 

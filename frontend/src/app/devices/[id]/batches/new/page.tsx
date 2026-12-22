@@ -8,11 +8,11 @@ import { blockingBatch, parseId } from "@/lib/history";
 
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
   return (
-    <main className="mx-auto w-full max-w-4xl p-6">
+    <>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <NewBatch params={params} />
       </Suspense>
-    </main>
+    </>
   );
 }
 
