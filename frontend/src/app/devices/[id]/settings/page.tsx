@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { EditDeviceForm } from "@/components/edit-device-form";
 import { LocalDateTime } from "@/components/local-date-time";
+import { PageHeader } from "@/components/page-header";
 import { RekeyDeviceForm } from "@/components/rekey-device-form";
 import { RevokeDeviceForm } from "@/components/revoke-device-form";
 import type { Room } from "@/components/room-field";
@@ -42,17 +42,17 @@ async function DeviceSettings({ params }: Pick<PageProps<"/devices/[id]/settings
 
   return (
     <>
-      <Link href={`/devices/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← {device.name}
-      </Link>
-      <header className="mb-6">
-        <h1 className="text-title">Settings</h1>
-        {device.revoked_at !== null && (
-          <span className="text-muted-foreground">
-            Revoked <LocalDateTime iso={device.revoked_at} />
-          </span>
-        )}
-      </header>
+      <PageHeader
+        title="Settings"
+        back={{ href: `/devices/${id}`, label: device.name }}
+        meta={
+          device.revoked_at !== null && (
+            <>
+              Revoked <LocalDateTime iso={device.revoked_at} />
+            </>
+          )
+        }
+      />
       <div className="grid gap-8">
         <section>
           <h2 className="mb-3 text-heading">Name and room</h2>

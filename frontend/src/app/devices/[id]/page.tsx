@@ -7,6 +7,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchTable } from "@/components/batch-table";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
+import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,9 +34,6 @@ const BATCHES_LIMIT = 10;
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (
     <>
-      <Link href="/" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← Dashboard
-      </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading readings…</p>}>
         <DeviceDetail params={params} searchParams={searchParams} />
       </Suspense>
@@ -89,29 +87,35 @@ async function DeviceDetail({
 
   return (
     <>
-      <header className="mb-6">
-        <h1 className="text-title">{device.name}</h1>
-        <p className="text-muted-foreground">
-          {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
-        </p>
-        {status === "stale" && <p className="text-stale">{noRecentDataText(latest, now)}</p>}
-        {device.revoked_at !== null && (
-          <span className="text-muted-foreground">
-            Revoked <LocalDateTime iso={device.revoked_at} />
-          </span>
-        )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {canStart && (
-            <Link href={`/devices/${id}/batches/new`} className={buttonVariants()}>
-              Start batch
+      <PageHeader
+        title={device.name}
+        back={{ href: "/", label: "Dashboard" }}
+        meta={
+          <>
+            {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
+            {device.revoked_at !== null && (
+              <>
+                {" · Revoked "}
+                <LocalDateTime iso={device.revoked_at} />
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            {canStart && (
+              <Link href={`/devices/${id}/batches/new`} className={buttonVariants()}>
+                Start batch
+              </Link>
+            )}
+            <Link href={`/devices/${id}/settings`} className={buttonVariants({ variant: "outline" })}>
+              <Settings aria-hidden="true" />
+              Settings
             </Link>
-          )}
-          <Link href={`/devices/${id}/settings`} className={buttonVariants({ variant: "outline" })}>
-            <Settings aria-hidden="true" />
-            Settings
-          </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
+      {status === "stale" && <p className="mb-4 text-stale">{noRecentDataText(latest, now)}</p>}
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
           <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApi } from "@/lib/api/client";
 import { formatInput } from "@/lib/recipe";
@@ -13,7 +14,7 @@ const RECIPES_LIMIT = 500;
 export default function RecipesPage() {
   return (
     <>
-      <h1 className="mb-6 text-title">Recipes</h1>
+      <PageHeader title="Recipes" />
       <Suspense fallback={<p className="text-muted-foreground">Loading recipes…</p>}>
         <RecipeList />
       </Suspense>

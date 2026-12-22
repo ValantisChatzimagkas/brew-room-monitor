@@ -30,6 +30,15 @@ const primitives = {
   message: "Primitives are wrapped in src/components/ui: import the wrapper.",
 };
 
+const formElements = ["button", "input", "select", "textarea"].map((element) => ({
+  element,
+  message: "Use the component from src/components/ui (pnpm exec shadcn add <name>).",
+}));
+const pageElements = ["h1", "main"].map((element) => ({
+  element,
+  message: "Use PageHeader (src/components/page-header.tsx) and the root layout's <main>.",
+}));
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -52,17 +61,14 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      "react/forbid-elements": [
-        "error",
-        {
-          forbid: ["button", "input", "select", "textarea"].map((element) => ({
-            element,
-            message: "Use the component from src/components/ui (pnpm exec shadcn add <name>).",
-          })),
-        },
-      ],
+      "react/forbid-elements": ["error", { forbid: [...formElements, ...pageElements] }],
       "no-restricted-imports": ["error", { patterns: [foreignUi, primitives] }],
     },
+  },
+  {
+    // The only places that own the page title and the page body.
+    files: ["src/components/page-header.tsx", "src/app/layout.tsx"],
+    rules: { "react/forbid-elements": ["error", { forbid: formElements }] },
   },
   {
     // Vendored shadcn code wraps primitives and native elements and uses arbitrary values.

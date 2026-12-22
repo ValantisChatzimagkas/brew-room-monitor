@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getApi, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
@@ -10,9 +10,6 @@ import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
     <>
-      <Link href="/recipes" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← Recipes
-      </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
         <RecipeView params={params} />
       </Suspense>
@@ -34,7 +31,7 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
 
   return (
     <>
-      <h1 className="mb-4 text-title">{recipe.name}</h1>
+      <PageHeader title={recipe.name} back={{ href: "/recipes", label: "Recipes" }} />
       <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
         {formatRecipeNumbers(recipe.numbers).map(({ label, value }) => (
           <div key={label}>

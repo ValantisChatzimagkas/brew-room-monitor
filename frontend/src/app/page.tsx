@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
 import { LocalDateTime } from "@/components/local-date-time";
+import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StartBatchLink } from "@/components/start-batch";
@@ -20,12 +21,14 @@ import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeas
 export default function Home() {
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-title">Brew Room Monitor</h1>
-        <Link href="/devices/new" className={buttonVariants({ variant: "outline" })}>
-          Register a device
-        </Link>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        actions={
+          <Link href="/devices/new" className={buttonVariants({ variant: "outline" })}>
+            Register a device
+          </Link>
+        }
+      />
       <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
         <RunningBatches />
       </Suspense>

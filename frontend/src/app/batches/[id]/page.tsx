@@ -11,6 +11,7 @@ import { BatchYeast } from "@/components/batch-yeast";
 import { EndBatchForm } from "@/components/end-batch-form";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
+import { PageHeader } from "@/components/page-header";
 import { ToggleLink } from "@/components/toggle-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,9 +39,6 @@ import { yeastRange, yeastStatus } from "@/lib/yeast";
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
     <>
-      <Link href="/batches" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← Batches
-      </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading batch…</p>}>
         <BatchDetailView params={params} searchParams={searchParams} />
       </Suspense>
@@ -95,31 +93,36 @@ async function BatchDetailView({
 
   return (
     <>
-      <header className="mb-6">
-        <h1 className="text-title">{batch.name}</h1>
-        <p className="text-muted-foreground">
-          Started <LocalDateTime iso={batch.started_at} />
-          {batch.ended_at === null ? (
-            " · Running"
-          ) : (
-            <>
-              {" · Ended "}
-              <LocalDateTime iso={batch.ended_at} />
-            </>
-          )}
-          {" · "}
-          <Link href={`/devices/${batch.device_id}`} className="hover:underline">
-            {device?.name ?? `Device ${batch.device_id}`}
-          </Link>
-        </p>
-        <div className="mt-3 flex flex-wrap items-start gap-2">
-          <Link href={`/batches/${batch.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Edit
-          </Link>
-          {batch.ended_at === null && <EndBatchForm batchId={batch.id} />}
-          {batch.ask_available && <AskBatch key={batch.id} batchId={batch.id} />}
-        </div>
-      </header>
+      <PageHeader
+        title={batch.name}
+        back={{ href: "/batches", label: "Batches" }}
+        meta={
+          <>
+            Started <LocalDateTime iso={batch.started_at} />
+            {batch.ended_at === null ? (
+              " · Running"
+            ) : (
+              <>
+                {" · Ended "}
+                <LocalDateTime iso={batch.ended_at} />
+              </>
+            )}
+            {" · "}
+            <Link href={`/devices/${batch.device_id}`} className="hover:underline">
+              {device?.name ?? `Device ${batch.device_id}`}
+            </Link>
+          </>
+        }
+        actions={
+          <>
+            <Link href={`/batches/${batch.id}/edit`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Edit
+            </Link>
+            {batch.ended_at === null && <EndBatchForm batchId={batch.id} />}
+            {batch.ask_available && <AskBatch key={batch.id} batchId={batch.id} />}
+          </>
+        }
+      />
       {batch.ended_at === null && (
         <div className="mb-6">
           <BatchCurrentState

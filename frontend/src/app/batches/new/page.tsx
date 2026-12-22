@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { CannotStartBatch } from "@/components/start-batch";
 import { getApi, listDevices } from "@/lib/api/client";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
@@ -8,10 +9,7 @@ import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/histo
 export default function ChooseDevicePage() {
   return (
     <>
-      <Link href="/batches" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← Batches
-      </Link>
-      <h1 className="mb-6 text-title">Start a batch</h1>
+      <PageHeader title="Start a batch" back={{ href: "/batches", label: "Batches" }} />
       <Suspense fallback={<p className="text-muted-foreground">Loading devices…</p>}>
         <DeviceChoice />
       </Suspense>

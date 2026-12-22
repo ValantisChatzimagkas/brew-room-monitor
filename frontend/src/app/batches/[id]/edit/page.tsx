@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
 import { getApi, listStrainOptions } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
@@ -42,10 +42,7 @@ async function EditBatch({ params }: Pick<PageProps<"/batches/[id]/edit">, "para
 
   return (
     <>
-      <Link href={`/batches/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← {batch.name}
-      </Link>
-      <h1 className="mb-6 text-title">Edit batch</h1>
+      <PageHeader title="Edit batch" back={{ href: `/batches/${id}`, label: batch.name }} />
       {/* Cache Components keeps this route's form state across navigations; a new key after a save makes the
           form start from the stored values, not from what it showed before. */}
       <NewBatchForm key={JSON.stringify(editable)} batch={editable} strains={strains} />

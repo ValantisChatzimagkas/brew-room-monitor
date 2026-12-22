@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
 import { findDevice, getApi, listStrainOptions } from "@/lib/api/client";
 import { blockingBatch, parseId } from "@/lib/history";
@@ -31,10 +32,7 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
 
   return (
     <>
-      <Link href={`/devices/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
-        ← {device.name}
-      </Link>
-      <h1 className="mb-6 text-title">Start a batch</h1>
+      <PageHeader title="Start a batch" back={{ href: `/devices/${id}`, label: device.name }} />
       {device.revoked_at !== null ? (
         <p className="text-muted-foreground">This device is revoked, so it can&apos;t start a batch.</p>
       ) : blocking?.ended_at === null ? (
