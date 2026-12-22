@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ItemListSkeleton } from "@/components/item-list";
 import { PageHeader } from "@/components/page-header";
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { CannotStartBatch } from "@/components/start-batch";
 import { getApi, listDevices } from "@/lib/api/client";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
@@ -13,7 +15,7 @@ export default function ChooseDevicePage() {
   return (
     <>
       <PageHeader title="Start a batch" back={{ href: "/batches", label: "Batches" }} />
-      <Suspense fallback={<p className="text-muted-foreground">Loading devices…</p>}>
+      <Suspense fallback={<ItemListSkeleton rows={3} />}>
         <DeviceChoice />
       </Suspense>
     </>
@@ -34,15 +36,19 @@ async function DeviceChoice() {
   return (
     <>
       <p className="mb-3 text-muted-foreground">Pick the device that brews it.</p>
-      <ul className="grid gap-2">
+      <ItemGroup className="gap-2">
         {startable.map((d) => (
-          <li key={d.id}>
-            <Link href={`/devices/${d.id}/batches/new`} className="underline">
-              {d.name}
-            </Link>
-          </li>
+          <Item key={d.id} variant="outline" role="listitem" className="relative hover:bg-muted">
+            <ItemContent className="min-w-0">
+              <ItemTitle className="max-w-full">
+                <Link href={`/devices/${d.id}/batches/new`} className="min-w-0 truncate after:absolute after:inset-0">
+                  {d.name}
+                </Link>
+              </ItemTitle>
+            </ItemContent>
+          </Item>
         ))}
-      </ul>
+      </ItemGroup>
     </>
   );
 }
