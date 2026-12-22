@@ -13,10 +13,12 @@ import { EndBatchForm } from "@/components/end-batch-form";
 import { GranularitySelect } from "@/components/granularity-select";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
+import { StatTileSkeleton } from "@/components/stat-tile";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { findDevice, getApi, listYeasts, loadBatch } from "@/lib/api/client";
 import {
   autoBucket,
@@ -48,10 +50,40 @@ export async function generateMetadata({ params }: PageProps<"/batches/[id]">): 
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
     <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading batch…</p>}>
+      <Suspense fallback={<BatchDetailSkeleton />}>
         <BatchDetailView params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
+    </>
+  );
+}
+
+/** The page's layout in placeholder bars: header, state card, controls row, one chart frame. */
+function BatchDetailSkeleton() {
+  return (
+    <>
+      <PageHeaderSkeleton />
+      <Card className="mb-6">
+        <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-center">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-40" />
+            <StatTileSkeleton />
+          </div>
+          <Skeleton className="h-12 w-full" />
+        </CardContent>
+      </Card>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Skeleton className="h-8 w-72" />
+        <Skeleton className="h-7 w-48" />
+      </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-32" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-64 w-full" />
+        </CardContent>
+      </Card>
     </>
   );
 }

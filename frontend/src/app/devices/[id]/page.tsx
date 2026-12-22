@@ -8,7 +8,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchTable } from "@/components/batch-table";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
 import { ReadingTiles } from "@/components/reading-tiles";
 import { StatTileSkeleton } from "@/components/stat-tile";
@@ -57,11 +57,7 @@ export default function DevicePage({ params, searchParams }: PageProps<"/devices
 function DeviceDetailSkeleton() {
   return (
     <>
-      <header className="mb-8">
-        <Skeleton className="mb-2 h-5 w-24" />
-        <Skeleton className="h-10 w-56" />
-        <Skeleton className="mt-1 h-5 w-40" />
-      </header>
+      <PageHeaderSkeleton />
       <section className="mb-6">
         <Skeleton className="mb-3 h-5 w-48" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
