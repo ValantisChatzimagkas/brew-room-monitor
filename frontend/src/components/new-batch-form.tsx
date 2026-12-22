@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, startTransition, useActionState, useState } from "react";
+import { type FormEvent, startTransition, useActionState, useMemo, useState } from "react";
 
 import { editBatch } from "@/app/batches/[id]/edit/actions";
 import { startBatch } from "@/app/devices/[id]/batches/new/actions";
+import { FormLayout, FormSkeleton } from "@/components/form-layout";
 import { useHydrated } from "@/components/local-date-time";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -28,7 +28,7 @@ type Props = { strains: StrainOption[] } & ({ deviceId: number } | { batch: Edit
 export function NewBatchForm(props: Props) {
   // The server's time zone isn't the user's, so the fields (and "now") render only after hydration.
   const hydrated = useHydrated();
-  if (!hydrated) return <p className="text-muted-foreground">Loading form…</p>;
+  if (!hydrated) return <FormSkeleton fields={5} />;
   return <HydratedForm {...props} />;
 }
 
@@ -43,9 +43,12 @@ function HydratedForm(props: Props) {
     yeastMax: batch?.yeastMax ?? "",
   });
   const [startError, setStartError] = useState<string | null>(null);
+  // Bumped on a failed start-time check so a repeated identical client error still moves focus again.
+  const [submitAttempt, setSubmitAttempt] = useState(0);
   const action = "batch" in props ? editBatch.bind(null, props.batch.id) : startBatch.bind(null, props.deviceId);
   const [state, formAction, pending] = useActionState(action, { errors: {}, conflict: null });
   const { errors, conflict } = state;
+  const focusTrigger = useMemo(() => ({ state, submitAttempt }), [state, submitAttempt]);
   const startReason = startError ?? errors.startedAt;
   const ended = conflict !== null && conflict.endedAt !== null ? conflict.endedAt : null;
   const conflictLink = conflict && (
@@ -58,11 +61,18 @@ function HydratedForm(props: Props) {
     event.preventDefault();
     const utc = localInputToUtc(start);
     setStartError(utc === null ? "Enter a valid start time." : null);
+    if (utc === null) setSubmitAttempt((n) => n + 1);
     if (utc !== null) startTransition(() => formAction({ name, startedAt: utc, ...yeast }));
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-sm flex-col gap-4">
+    <FormLayout
+      onSubmit={submit}
+      pending={pending}
+      submitLabel={batch ? "Save" : "Start batch"}
+      cancelHref={"batch" in props ? `/batches/${props.batch.id}` : `/devices/${props.deviceId}`}
+      errors={focusTrigger}
+    >
       <Field data-invalid={errors.name !== undefined || undefined}>
         <FieldLabel htmlFor="batch-name">Name</FieldLabel>
         <Input
@@ -155,17 +165,6 @@ function HydratedForm(props: Props) {
       {conflict !== null && conflict.endedAt === null && (
         <FieldError>{conflictLink} is already running on this device.</FieldError>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
-          {batch ? "Save" : "Start batch"}
-        </Button>
-        <Link
-          href={"batch" in props ? `/batches/${props.batch.id}` : `/devices/${props.deviceId}`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
-    </form>
+    </FormLayout>
   );
 }
