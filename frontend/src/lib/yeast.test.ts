@@ -20,7 +20,7 @@ describe("yeastSplit", () => {
     ["no readings", [0, 0, 0], [false, false, false], [0, 0, 0]],
     ["all inside", [0, 5400, 0], [false, false, false], [0, 1, 0]],
     ["some below", [600, 5400, 0], [true, false, false], [0.1, 0.9, 0]],
-    ["some above", [0, 5400, 60], [false, false, true], [0, 5400 / 5460, 60 / 5460]],
+    ["some above", [0, 3, 1], [false, false, true], [0, 0.75, 0.25]],
     ["below and above, none inside", [600, 0, 600], [true, false, true], [0.5, 0, 0.5]],
   ])("%s", (_, [below_s, inside_s, above_s], flagged, share) => {
     expect(yeastSplit({ below_s, inside_s, above_s })).toEqual([

@@ -106,7 +106,7 @@ async function BatchDetailView({
   if (!batch) notFound();
   const { from, to } = batchWindow(batch, period, now);
   const bucket = pickBucket(requested, to - from);
-  // A manual size over the API's cap falls back to Auto, and the nav says so.
+  // A manual size over the API's cap falls back to Auto, and the select shows Auto.
   const granularity: Granularity = isAvailable(requested, to - from) ? requested : "auto";
   const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
@@ -125,18 +125,15 @@ async function BatchDetailView({
       }),
     ),
   ]);
-  // Every metric keeps its frame, so an empty period reads as empty, not as a missing chart.
-  const charts =
+  // Every metric keeps its frame, so an empty period reads as empty, not as a missing chart. A batch with
+  // no metrics at all gets one empty Temperature frame.
+  const charts = results.length > 0 ? results : [{ metric: "temperature_c" as const, rows: [] }];
+  const noReadingsMessage =
     results.length > 0
-      ? results.map((r) => ({ ...r, emptyMessage: undefined }))
-      : [
-          {
-            metric: "temperature_c" as const,
-            rows: [],
-            emptyMessage:
-              batch.ended_at === null ? "Appears once the device sends a reading" : "No readings in this batch's window",
-          },
-        ];
+      ? undefined
+      : batch.ended_at === null
+        ? "Appears once the device sends a reading"
+        : "No readings in this batch's window";
   const range = yeastRange(batch) ?? undefined;
 
   return (
@@ -196,7 +193,7 @@ async function BatchDetailView({
         {note !== null && <p className="w-full text-label text-muted-foreground">{note}</p>}
       </div>
       <div className="grid gap-6">
-        {charts.map(({ metric, rows, emptyMessage }) => (
+        {charts.map(({ metric, rows }) => (
           <Card key={metric}>
             <CardHeader>
               <CardTitle>
@@ -210,7 +207,7 @@ async function BatchDetailView({
                 from={from}
                 to={to}
                 yeastRange={metric === "temperature_c" ? range : undefined}
-                emptyMessage={emptyMessage}
+                emptyMessage={noReadingsMessage}
                 legendBeside
               />
             </CardContent>

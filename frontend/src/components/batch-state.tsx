@@ -11,7 +11,7 @@ import { yeastStatus } from "@/lib/yeast";
 /** The top of the batch page: where a running batch stands now, beside how long it has spent in the yeast's range. */
 export function BatchState({ batch, ambient, now }: { batch: BatchDetail; ambient: boolean; now: Date }) {
   const running = batch.ended_at === null;
-  const status = running ? yeastStatus(batch, now) : null;
+  const status = yeastStatus(batch, now);
   return (
     <Card className="mb-6">
       <CardContent className={`grid gap-6 lg:items-center ${running ? "lg:grid-cols-2" : ""}`}>

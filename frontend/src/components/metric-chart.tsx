@@ -93,7 +93,7 @@ export function MetricChart({
 
   return (
     <div className={legendBeside ? "flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-4" : "flex flex-col gap-2"}>
-      <ChartContainer config={config} className="aspect-auto h-64 w-full min-w-0 flex-1">
+      <ChartContainer config={config} className={`aspect-auto h-64 w-full min-w-0 ${legendBeside ? "lg:flex-1" : ""}`}>
         <ComposedChart data={points} margin={{ left: 8, right: 8 }}>
           <CartesianGrid vertical={false} />
           <XAxis
