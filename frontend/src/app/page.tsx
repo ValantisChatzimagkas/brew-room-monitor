@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { StatTile, StatTileSkeleton } from "@/components/stat-tile";
+import { ReadingTiles } from "@/components/reading-tiles";
+import { StatTileSkeleton } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
@@ -16,10 +17,10 @@ import { WaitingForReading } from "@/components/waiting-for-reading";
 import { batchDetails, getApi, listDevices, type Device, type Reading } from "@/lib/api/client";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
-import { METRIC_INFO, METRIC_ORDER, splitValue } from "@/lib/metrics";
+import { METRIC_ORDER } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
-import { deviceStatus } from "@/lib/status";
-import { formatAge, sharedAge } from "@/lib/time";
+import { deviceStatus, lastReadingText } from "@/lib/status";
+import { sharedAge } from "@/lib/time";
 import { AMBIENT_CAVEAT, byAttention, yeastStatus } from "@/lib/yeast";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -199,8 +200,7 @@ async function DeviceList() {
 
 function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]; now: Date }) {
   const status = deviceStatus(device, latest, now);
-  const shared = sharedAge(latest, now);
-  const dimmed = status === "stale" || status === "revoked";
+  const lastReading = sharedAge(latest, now) === null ? null : lastReadingText(latest, now);
   return (
     <li>
       <Card>
@@ -222,7 +222,7 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           </CardTitle>
           <CardDescription className="flex flex-wrap gap-x-3">
             <span>{DEVICE_KIND_LABEL[device.kind]}</span>
-            {shared !== null && <span>Last reading {shared}</span>}
+            {lastReading !== null && <span>{lastReading}</span>}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -231,17 +231,7 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           ) : latest.length === 0 ? (
             <p className="text-label text-muted-foreground">No readings yet</p>
           ) : (
-            <dl className="grid grid-cols-2 gap-3">
-              {latest.map((r) => (
-                <StatTile
-                  key={r.metric}
-                  label={METRIC_INFO[r.metric].label}
-                  {...splitValue(r.metric, r.value)}
-                  caption={shared === null ? formatAge(new Date(r.recorded_at), now) : undefined}
-                  dimmed={dimmed}
-                />
-              ))}
-            </dl>
+            <ReadingTiles latest={latest} status={status} now={now} className="grid grid-cols-2 gap-3" />
           )}
         </CardContent>
       </Card>

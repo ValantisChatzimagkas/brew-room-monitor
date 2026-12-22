@@ -10,7 +10,8 @@ import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
-import { StatTile, StatTileSkeleton } from "@/components/stat-tile";
+import { ReadingTiles } from "@/components/reading-tiles";
+import { StatTileSkeleton } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleLink } from "@/components/toggle-link";
@@ -30,9 +31,8 @@ import {
   toPoints,
 } from "@/lib/history";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
-import { METRIC_INFO, METRIC_ORDER, splitValue } from "@/lib/metrics";
+import { METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
 import { deviceStatus, lastReadingText } from "@/lib/status";
-import { formatAge, sharedAge } from "@/lib/time";
 
 const BATCHES_LIMIT = 10;
 
@@ -139,7 +139,6 @@ async function DeviceDetail({
   }
   const status = deviceStatus(device, latest, now);
   const waiting = status === "waiting";
-  const shared = sharedAge(latest, now);
   const lastReading = lastReadingText(latest, now);
 
   return (
@@ -178,17 +177,12 @@ async function DeviceDetail({
           )}
         </div>
         {latest.length > 0 && (
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {latest.map((r) => (
-              <StatTile
-                key={r.metric}
-                label={METRIC_INFO[r.metric].label}
-                {...splitValue(r.metric, r.value)}
-                caption={shared === null ? formatAge(new Date(r.recorded_at), now) : undefined}
-                dimmed={status === "stale" || status === "revoked"}
-              />
-            ))}
-          </dl>
+          <ReadingTiles
+            latest={latest}
+            status={status}
+            now={now}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          />
         )}
       </section>
       <nav aria-label="Time range" className="mb-4 flex gap-2">
