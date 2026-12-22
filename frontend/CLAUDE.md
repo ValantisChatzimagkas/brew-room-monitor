@@ -36,7 +36,7 @@ Next 16 with `cacheComponents` on. APIs differ from older Next: check `node_modu
 - Before writing UI, in this order: reuse from `src/components/` → use `src/components/ui/` → `pnpm exec shadcn add <name>` (read `pnpm exec shadcn docs <name>` first) → only then compose a new component in `src/components/` from `ui/` pieces.
 - `src/components/ui/` is vendored shadcn code. Change it through the CLI (`add <name> --diff` for upstream fixes), or add a `cva` variant once two call sites need it. Never edit it to style one page.
 - Official `@shadcn` registry only; `.claude/settings.json` denies `shadcn add` with anything containing `/` (namespace, `owner/repo`, URL, path), so add by bare name: `add dialog`. If `add` installs npm packages, name them in your summary.
-- Colors, radius and fonts come from tokens in `src/app/globals.css`; Tailwind's default palette is removed. A new color (e.g. a status that needs a response) is a new semantic token there, with a dark value.
+- Colors, radius and fonts come from tokens in `src/app/globals.css`; Tailwind's default palette is removed. A new color (e.g. a status that needs a response) is a new semantic token there, with a dark value. Text sizes are the five roles `text-title`, `text-heading`, `text-stat`, `text-body`, `text-label`, defined once in `globals.css`; lint bans `text-sm`, `text-lg` etc. outside `components/ui/`.
 - Icons: `lucide-react`. Charts: shadcn `chart`. No other UI, icon or animation library, no CSS-in-JS.
 - `eslint.config.mjs` enforces the above (unknown classes, arbitrary values, raw form elements, primitive and foreign imports). Fix the code; don't disable a rule inline.
 

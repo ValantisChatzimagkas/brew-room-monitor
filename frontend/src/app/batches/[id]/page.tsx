@@ -38,7 +38,7 @@ import { yeastRange, yeastStatus } from "@/lib/yeast";
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/batches" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href="/batches" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Batches
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading batch…</p>}>
@@ -96,7 +96,7 @@ async function BatchDetailView({
   return (
     <>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">{batch.name}</h1>
+        <h1 className="text-title">{batch.name}</h1>
         <p className="text-muted-foreground">
           Started <LocalDateTime iso={batch.started_at} />
           {batch.ended_at === null ? (
@@ -156,7 +156,7 @@ async function BatchDetailView({
             ),
           )}
         </nav>
-        {note !== null && <p className="w-full text-sm text-muted-foreground">{note}</p>}
+        {note !== null && <p className="w-full text-label text-muted-foreground">{note}</p>}
       </div>
       {batch.metrics.length === 0 ? (
         <p className="text-muted-foreground">No readings in this batch&apos;s window.</p>
@@ -191,7 +191,7 @@ async function BatchDetailView({
       </div>
       {batch.metrics.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-medium">Summary</h2>
+          <h2 className="mb-3 text-heading">Summary</h2>
           <BatchSummaryTable metrics={batch.metrics} now={now} />
         </section>
       )}

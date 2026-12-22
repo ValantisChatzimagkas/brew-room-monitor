@@ -46,7 +46,7 @@ export function DeviceToken({ token }: { token: string }) {
   return (
     <Field>
       <FieldLabel htmlFor="device-token">Device token</FieldLabel>
-      <p className="text-sm font-medium text-destructive">
+      <p className="text-label font-medium text-destructive">
         Copy this token now. It won&apos;t be shown again. Flash it into the device config, not into git.
       </p>
       <div className="flex gap-2">

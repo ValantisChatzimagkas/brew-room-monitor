@@ -42,10 +42,10 @@ async function EditBatch({ params }: Pick<PageProps<"/batches/[id]/edit">, "para
 
   return (
     <>
-      <Link href={`/batches/${id}`} className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href={`/batches/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← {batch.name}
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Edit batch</h1>
+      <h1 className="mb-6 text-title">Edit batch</h1>
       {/* Cache Components keeps this route's form state across navigations; a new key after a save makes the
           form start from the stored values, not from what it showed before. */}
       <NewBatchForm key={JSON.stringify(editable)} batch={editable} strains={strains} />

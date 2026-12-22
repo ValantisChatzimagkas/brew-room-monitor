@@ -7,10 +7,10 @@ import { getApi } from "@/lib/api/client";
 export default function NewDevicePage() {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href="/" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Dashboard
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Register a device</h1>
+      <h1 className="mb-6 text-title">Register a device</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <NewDevice />
       </Suspense>

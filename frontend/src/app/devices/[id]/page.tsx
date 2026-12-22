@@ -33,7 +33,7 @@ const BATCHES_LIMIT = 10;
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href="/" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Dashboard
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading readings…</p>}>
@@ -90,7 +90,7 @@ async function DeviceDetail({
   return (
     <>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">{device.name}</h1>
+        <h1 className="text-title">{device.name}</h1>
         <p className="text-muted-foreground">
           {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
         </p>
@@ -141,7 +141,7 @@ async function DeviceDetail({
         </div>
       )}
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Batches</h2>
+        <h2 className="mb-3 text-heading">Batches</h2>
         <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
           <DeviceBatches device={device} batches={batchList.data} canStart={canStart} now={now} />
         </Suspense>
@@ -183,7 +183,7 @@ async function DeviceBatches({
   return (
     <>
       {batches.length === BATCHES_LIMIT && (
-        <p className="mb-2 text-sm text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
+        <p className="mb-2 text-label text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
       )}
       <BatchTable
         batches={batches}

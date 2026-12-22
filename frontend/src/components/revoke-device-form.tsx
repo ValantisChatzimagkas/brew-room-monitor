@@ -22,7 +22,7 @@ function OpenForm({ deviceId, deviceName, onClose }: { deviceId: number; deviceN
   const [, formAction, pending] = useActionState(revokeDevice.bind(null, deviceId), null);
   return (
     <form action={formAction} className="flex max-w-md flex-col gap-3">
-      <p className="text-sm">
+      <p className="text-label">
         {deviceName} stops sending readings until you re-key it and flash the new token. Its readings stay.
       </p>
       <div className="flex gap-2">

@@ -13,7 +13,7 @@ const RECIPES_LIMIT = 500;
 export default function RecipesPage() {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Recipes</h1>
+      <h1 className="mb-6 text-title">Recipes</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading recipes…</p>}>
         <RecipeList />
       </Suspense>
@@ -36,7 +36,7 @@ async function RecipeList() {
   return (
     <>
       {list.data.length === RECIPES_LIMIT && (
-        <p className="mb-2 text-sm text-muted-foreground">Showing {RECIPES_LIMIT} recipes, newest first.</p>
+        <p className="mb-2 text-label text-muted-foreground">Showing {RECIPES_LIMIT} recipes, newest first.</p>
       )}
       <Table>
         <TableHeader>

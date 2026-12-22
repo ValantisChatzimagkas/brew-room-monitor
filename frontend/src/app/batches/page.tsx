@@ -9,7 +9,7 @@ import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/histo
 export default function BatchesPage() {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Batches</h1>
+      <h1 className="mb-6 text-title">Batches</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
         <BatchList />
       </Suspense>
@@ -46,7 +46,7 @@ async function BatchList() {
     <>
       <div className="mb-4 flex justify-end text-right">{startBatch}</div>
       {list.data.length === ALL_BATCHES_LIMIT && (
-        <p className="mb-2 text-sm text-muted-foreground">
+        <p className="mb-2 text-label text-muted-foreground">
           Showing {ALL_BATCHES_LIMIT} batches: running ones first, then the newest.
         </p>
       )}

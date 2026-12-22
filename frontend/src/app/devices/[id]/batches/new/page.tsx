@@ -31,10 +31,10 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
 
   return (
     <>
-      <Link href={`/devices/${id}`} className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href={`/devices/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← {device.name}
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Start a batch</h1>
+      <h1 className="mb-6 text-title">Start a batch</h1>
       {device.revoked_at !== null ? (
         <p className="text-muted-foreground">This device is revoked, so it can&apos;t start a batch.</p>
       ) : blocking?.ended_at === null ? (

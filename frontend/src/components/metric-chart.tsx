@@ -133,7 +133,7 @@ export function MetricChart({
         </ComposedChart>
       </ChartContainer>
       {yeastRange && (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-label text-muted-foreground">
           <span className="text-out-of-range">▲</span> above range · <span className="text-out-of-range">▼</span> below
           range · Shaded: yeast range
         </p>

@@ -8,10 +8,10 @@ import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/histo
 export default function ChooseDevicePage() {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/batches" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href="/batches" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Batches
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Start a batch</h1>
+      <h1 className="mb-6 text-title">Start a batch</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading devices…</p>}>
         <DeviceChoice />
       </Suspense>

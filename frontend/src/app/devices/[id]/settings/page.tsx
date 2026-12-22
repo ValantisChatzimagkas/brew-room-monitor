@@ -42,11 +42,11 @@ async function DeviceSettings({ params }: Pick<PageProps<"/devices/[id]/settings
 
   return (
     <>
-      <Link href={`/devices/${id}`} className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href={`/devices/${id}`} className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← {device.name}
       </Link>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">Settings</h1>
+        <h1 className="text-title">Settings</h1>
         {device.revoked_at !== null && (
           <span className="text-muted-foreground">
             Revoked <LocalDateTime iso={device.revoked_at} />
@@ -55,7 +55,7 @@ async function DeviceSettings({ params }: Pick<PageProps<"/devices/[id]/settings
       </header>
       <div className="grid gap-8">
         <section>
-          <h2 className="mb-3 text-lg font-medium">Name and room</h2>
+          <h2 className="mb-3 text-heading">Name and room</h2>
           <EditDeviceForm
             deviceId={id}
             kind={device.kind}
@@ -65,15 +65,15 @@ async function DeviceSettings({ params }: Pick<PageProps<"/devices/[id]/settings
           />
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-medium">Token</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Re-key a device whose token was lost or that you reflash.</p>
+          <h2 className="mb-3 text-heading">Token</h2>
+          <p className="mb-3 text-label text-muted-foreground">Re-key a device whose token was lost or that you reflash.</p>
           {/* Always rendered: the refresh() after a re-key clears `revoked_at`, and remounting this form would
               drop the new token on screen. */}
           <RekeyDeviceForm deviceId={id} deviceName={device.name} />
         </section>
         {device.revoked_at === null && (
           <section>
-            <h2 className="mb-3 text-lg font-medium">Revoke</h2>
+            <h2 className="mb-3 text-heading">Revoke</h2>
             <RevokeDeviceForm deviceId={id} deviceName={device.name} />
           </section>
         )}

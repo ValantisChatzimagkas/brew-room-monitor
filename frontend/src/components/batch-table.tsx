@@ -71,7 +71,7 @@ export function BatchTable({
           })}
         </TableBody>
       </Table>
-      {anyAmbientStatus && <p className="mt-2 text-sm text-muted-foreground">{AMBIENT_CAVEAT}</p>}
+      {anyAmbientStatus && <p className="mt-2 text-label text-muted-foreground">{AMBIENT_CAVEAT}</p>}
     </>
   );
 }

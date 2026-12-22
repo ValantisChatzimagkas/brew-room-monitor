@@ -42,7 +42,15 @@ const eslintConfig = defineConfig([
       "better-tailwindcss/no-conflicting-classes": "error",
       "better-tailwindcss/no-restricted-classes": [
         "error",
-        { restrict: [{ pattern: "\\[([^\\[\\]]*?)\\](?!:)", message: "Arbitrary value: use a theme token." }] },
+        {
+          restrict: [
+            { pattern: "\\[([^\\[\\]]*?)\\](?!:)", message: "Arbitrary value: use a theme token." },
+            {
+              pattern: "(^|:)text-(xs|sm|base|lg|xl|[2-9]xl)$",
+              message: "Type roles: text-title, text-heading, text-stat, text-body or text-label.",
+            },
+          ],
+        },
       ],
       "react/forbid-elements": [
         "error",

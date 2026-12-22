@@ -13,8 +13,8 @@ export function BatchNotes({
 }) {
   if (notes.length === 0) return null;
   return (
-    <section className="mb-4 text-sm">
-      <h2 className="mb-2 font-medium">What the temperature may mean</h2>
+    <section className="mb-4 text-label">
+      <h2 className="mb-2 text-heading">What the temperature may mean</h2>
       <ul className="mb-2 list-disc space-y-1 pl-5">
         {notes.map((note) => (
           <li key={note.code}>{noteText(note, range)}</li>

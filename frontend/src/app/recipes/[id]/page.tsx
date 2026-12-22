@@ -10,7 +10,7 @@ import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
     <main className="mx-auto w-full max-w-4xl p-6">
-      <Link href="/recipes" className="mb-4 inline-block text-sm text-muted-foreground hover:underline">
+      <Link href="/recipes" className="mb-4 inline-block text-label text-muted-foreground hover:underline">
         ← Recipes
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
@@ -34,16 +34,16 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{recipe.name}</h1>
+      <h1 className="mb-4 text-title">{recipe.name}</h1>
       <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
         {formatRecipeNumbers(recipe.numbers).map(({ label, value }) => (
           <div key={label}>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+            <dt className="text-label text-muted-foreground">{label}</dt>
+            <dd className="text-stat tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="text-sm">
+      <div className="text-label">
         <p>Batch volume: {formatInput(recipe.volume_l)} L</p>
         {/* Optional in the generated type (the field has a default), though the API always sends it. */}
         {typeof recipe.boil_volume_l === "number" && <p>Boil volume: {formatInput(recipe.boil_volume_l)} L</p>}
@@ -53,11 +53,11 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
         </p>
       </div>
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Fermentables</h2>
+        <h2 className="mb-3 text-heading">Fermentables</h2>
         <Fermentables additions={recipe.fermentable_additions} />
       </section>
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium">Hops</h2>
+        <h2 className="mb-3 text-heading">Hops</h2>
         <Hops additions={recipe.hop_additions ?? []} />
       </section>
     </>
