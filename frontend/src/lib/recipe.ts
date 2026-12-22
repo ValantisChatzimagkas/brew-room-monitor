@@ -34,3 +34,22 @@ export function formatAmount(amount_g: number): string {
   if (grams < 1000) return `${grams} g`;
   return `${(amount_g / 1000).toFixed(2)} kg`;
 }
+
+/** A fermentable's values as label/value pairs, so no row can show a bare number. */
+export function fermentableFacts(f: RecipeDetail["fermentable_additions"][number]): { label: string; value: string }[] {
+  return [
+    { label: "Type", value: FERMENTABLE_TYPE_LABEL[f.type] },
+    { label: "Amount", value: formatAmount(f.amount_g) },
+    { label: "Colour", value: `${formatInput(f.color_lovibond)} °L` },
+    { label: "Yield", value: `${formatInput(f.yield_pct)} %` },
+  ];
+}
+
+/** A hop addition's values as label/value pairs, so no row can show a bare number. */
+export function hopFacts(h: NonNullable<RecipeDetail["hop_additions"]>[number]): { label: string; value: string }[] {
+  return [
+    { label: "Amount", value: formatAmount(h.amount_g) },
+    { label: "Alpha acid", value: `${formatInput(h.alpha_acid_pct)} %` },
+    { label: "Boil time", value: `${formatInput(h.boil_time_min)} min` },
+  ];
+}
