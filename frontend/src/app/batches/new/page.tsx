@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
-import { ItemListSkeleton } from "@/components/item-list";
+import { ItemListSkeleton, LinkItem } from "@/components/item-list";
 import { PageHeader } from "@/components/page-header";
-import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { ItemGroup } from "@/components/ui/item";
 import { CannotStartBatch } from "@/components/start-batch";
 import { getApi, listDevices } from "@/lib/api/client";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
@@ -38,15 +37,7 @@ async function DeviceChoice() {
       <p className="mb-3 text-muted-foreground">Pick the device that brews it.</p>
       <ItemGroup className="gap-2">
         {startable.map((d) => (
-          <Item key={d.id} variant="outline" role="listitem" className="relative hover:bg-muted">
-            <ItemContent className="min-w-0">
-              <ItemTitle className="max-w-full">
-                <Link href={`/devices/${d.id}/batches/new`} className="min-w-0 truncate after:absolute after:inset-0">
-                  {d.name}
-                </Link>
-              </ItemTitle>
-            </ItemContent>
-          </Item>
+          <LinkItem key={d.id} href={`/devices/${d.id}/batches/new`} title={d.name} />
         ))}
       </ItemGroup>
     </>

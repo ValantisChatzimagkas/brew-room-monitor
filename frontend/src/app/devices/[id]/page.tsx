@@ -88,10 +88,6 @@ function DeviceDetailSkeleton() {
   );
 }
 
-function BatchesSkeleton() {
-  return <ItemListSkeleton rows={3} />;
-}
-
 async function DeviceDetail({
   params,
   searchParams,
@@ -210,7 +206,7 @@ async function DeviceDetail({
       )}
       <section className="mt-8">
         <h2 className="mb-3 text-heading">Batches</h2>
-        <Suspense fallback={<BatchesSkeleton />}>
+        <Suspense fallback={<ItemListSkeleton rows={3} />}>
           <DeviceBatches device={device} batches={batchList.data} canStart={canStart} now={now} />
         </Suspense>
       </section>

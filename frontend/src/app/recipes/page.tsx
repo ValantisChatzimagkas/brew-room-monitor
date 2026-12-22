@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { EmptyState } from "@/components/empty-state";
-import { ItemListSkeleton } from "@/components/item-list";
+import { ItemListSkeleton, LinkItem } from "@/components/item-list";
 import { PageHeader } from "@/components/page-header";
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { ItemGroup } from "@/components/ui/item";
 import { getApi } from "@/lib/api/client";
 import { formatInput } from "@/lib/recipe";
 import { formatAge } from "@/lib/time";
@@ -46,19 +45,17 @@ async function RecipeList() {
       )}
       <ItemGroup className="gap-2">
         {list.data.map((r) => (
-          <Item key={r.id} variant="outline" role="listitem" className="relative hover:bg-muted">
-            <ItemContent className="min-w-0">
-              <ItemTitle className="max-w-full">
-                <Link href={`/recipes/${r.id}`} className="min-w-0 truncate after:absolute after:inset-0">
-                  {r.name}
-                </Link>
-              </ItemTitle>
-              <ItemDescription className="flex flex-wrap gap-x-3">
+          <LinkItem
+            key={r.id}
+            href={`/recipes/${r.id}`}
+            title={r.name}
+            description={
+              <>
                 <span className="text-label">{formatInput(r.volume_l)} L</span>
                 <span className="text-label">Saved {formatAge(new Date(r.created_at), now)}</span>
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+              </>
+            }
+          />
         ))}
       </ItemGroup>
     </>

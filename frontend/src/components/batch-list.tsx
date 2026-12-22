@@ -1,7 +1,6 @@
-import Link from "next/link";
-
+import { LinkItem } from "@/components/item-list";
 import { YeastStatusBadge } from "@/components/status-badge";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { ItemGroup } from "@/components/ui/item";
 import type { Batch, BatchYeastStatus, Device } from "@/lib/api/client";
 import { formatAge } from "@/lib/time";
 import { AMBIENT_CAVEAT } from "@/lib/yeast";
@@ -29,24 +28,22 @@ export function BatchList({
         {batches.map((b) => {
           const status = statuses.get(b.id);
           return (
-            <Item key={b.id} variant="outline" role="listitem" className="relative hover:bg-muted">
-              <ItemContent className="min-w-0">
-                <ItemTitle className="max-w-full">
-                  <Link href={`/batches/${b.id}`} className="min-w-0 truncate after:absolute after:inset-0">
-                    {b.name}
-                  </Link>
-                </ItemTitle>
-                <ItemDescription className="flex flex-wrap gap-x-3">
+            <LinkItem
+              key={b.id}
+              href={`/batches/${b.id}`}
+              title={b.name}
+              description={
+                <>
                   {showDevice && (
                     <span className="min-w-0 truncate text-label">
                       {devices.get(b.device_id)?.name ?? `Device ${b.device_id}`}
                     </span>
                   )}
                   <span className="text-label">Started {formatAge(new Date(b.started_at), now)}</span>
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                {b.ended_at !== null ? (
+                </>
+              }
+              actions={
+                b.ended_at !== null ? (
                   <span className="text-label text-muted-foreground">Ended {formatAge(new Date(b.ended_at), now)}</span>
                 ) : status !== undefined ? (
                   <YeastStatusBadge
@@ -57,9 +54,9 @@ export function BatchList({
                   />
                 ) : (
                   <span className="text-label text-muted-foreground">Running</span>
-                )}
-              </ItemActions>
-            </Item>
+                )
+              }
+            />
           );
         })}
       </ItemGroup>
