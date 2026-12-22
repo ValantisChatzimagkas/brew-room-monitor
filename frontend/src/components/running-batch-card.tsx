@@ -4,7 +4,7 @@ import { StatTile } from "@/components/stat-tile";
 import { YeastStatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { BatchDetail } from "@/lib/api/client";
-import { splitValue } from "@/lib/metrics";
+import { METRIC_INFO, splitValue } from "@/lib/metrics";
 import { dayNumber, formatAge } from "@/lib/time";
 import { formatYeastRange, yeastRange, type YeastStatus } from "@/lib/yeast";
 
@@ -44,7 +44,7 @@ export function RunningBatchCard({
         ) : (
           <dl>
             <StatTile
-              label="Temperature"
+              label={METRIC_INFO.temperature_c.label}
               {...splitValue("temperature_c", temperature.latest_value)}
               caption={formatAge(new Date(temperature.latest_recorded_at), now)}
             />
