@@ -204,7 +204,7 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
   return (
     <li>
       <Card>
-        <CardHeader>
+        <CardHeader className="grid-cols-1">
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="min-w-0 break-words">
               <Link href={`/devices/${device.id}`} className="hover:underline">

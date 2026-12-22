@@ -26,7 +26,7 @@ export function RunningBatchCard({
   const range = yeastRange(batch);
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="grid-cols-1">
         <CardTitle className="min-w-0 truncate">
           <Link href={`/batches/${batch.id}`} className="hover:underline">
             {batch.name}
