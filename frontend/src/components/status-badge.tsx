@@ -40,7 +40,7 @@ const YEAST_BADGE: Record<YeastStatus, { tone: keyof typeof TONE_CLASS; icon: Lu
 /**
  * A running batch's yeast status, marked "From room" when it comes from room readings. No recent data also
  * says since when, from `lastReadingAt`, the batch's newest temperature reading. A `<span>` row, never a
- * `<div>`: `BatchCurrentState` places it inside a `<p>`.
+ * `<div>`: it sits in `CardDescription`'s inline row.
  */
 export function YeastStatusBadge({
   status,

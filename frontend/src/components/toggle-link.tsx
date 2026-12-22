@@ -12,7 +12,7 @@ export function toggleClass(active: boolean, size: "sm" | "default" = "sm"): str
     : buttonVariants({ variant: "ghost", size, className: "text-muted-foreground" });
 }
 
-/** A link that is one of a set of choices (section, range, period, granularity). */
+/** A link that is one of a set of choices (section, range, period). */
 export function ToggleLink({
   href,
   active,
