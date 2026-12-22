@@ -5,6 +5,7 @@ import { type FormEvent, startTransition, useActionState, useState } from "react
 
 import { registerDevice } from "@/app/devices/new/actions";
 import { DeviceToken, useResetOnHide } from "@/components/device-token";
+import { FormLayout } from "@/components/form-layout";
 import { type Room, RoomField } from "@/components/room-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -35,9 +36,9 @@ function OpenForm({ rooms, onReset }: { rooms: Room[]; onReset: () => void }) {
         <p>
           <span className="font-medium">{created.name}</span> is registered.
         </p>
-        <DeviceToken token={created.token} />
+        <DeviceToken token={created.token} primary />
         <div className="flex flex-wrap gap-2">
-          <Link href={`/devices/${created.id}`} className={buttonVariants()}>
+          <Link href={`/devices/${created.id}`} className={buttonVariants({ variant: "outline" })}>
             Open {created.name}
           </Link>
           <Link href="/" className={buttonVariants({ variant: "outline" })}>
@@ -63,7 +64,7 @@ function OpenForm({ rooms, onReset }: { rooms: Room[]; onReset: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-sm flex-col gap-4">
+    <FormLayout onSubmit={submit} pending={pending} submitLabel="Register device" cancelHref="/" errors={state}>
       <Field data-invalid={errors.name !== undefined || undefined}>
         <FieldLabel htmlFor="device-name">Name</FieldLabel>
         <Input
@@ -99,14 +100,6 @@ function OpenForm({ rooms, onReset }: { rooms: Room[]; onReset: () => void }) {
         />
       )}
       <FieldError>{errors.form}</FieldError>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
-          Register device
-        </Button>
-        <Link href="/" className={buttonVariants({ variant: "outline" })}>
-          Cancel
-        </Link>
-      </div>
-    </form>
+    </FormLayout>
   );
 }
