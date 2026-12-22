@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchTable } from "@/components/batch-table";
+import { BatchList } from "@/components/batch-list";
+import { EmptyState } from "@/components/empty-state";
+import { ItemListSkeleton } from "@/components/item-list";
 import { PageHeader } from "@/components/page-header";
 import { StartBatchLink } from "@/components/start-batch";
 import { getApi, listDevices, yeastStatuses } from "@/lib/api/client";
@@ -14,15 +16,15 @@ export default function BatchesPage() {
   return (
     <>
       <PageHeader title="Batches" />
-      <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
-        <BatchList />
+      <Suspense fallback={<ItemListSkeleton rows={4} />}>
+        <AllBatches />
       </Suspense>
       <AutoRefresh />
     </>
   );
 }
 
-async function BatchList() {
+async function AllBatches() {
   const api = await getApi(); // must come before new Date(): it opts the render out of prerendering
   const now = new Date();
   const [list, devices] = await Promise.all([
@@ -39,12 +41,14 @@ async function BatchList() {
 
   if (list.data.length === 0) {
     return (
-      <div className="grid justify-items-start gap-4">
-        <p className="text-muted-foreground">No batches yet. Batches you start appear here, running ones first.</p>
+      <EmptyState title="No batches yet" description="Batches you start appear here, running ones first.">
         {startBatch}
-      </div>
+      </EmptyState>
     );
   }
+
+  const running = list.data.filter((b) => b.ended_at === null);
+  const ended = list.data.filter((b) => b.ended_at !== null);
 
   return (
     <>
@@ -54,7 +58,18 @@ async function BatchList() {
           Showing {ALL_BATCHES_LIMIT} batches: running ones first, then the newest.
         </p>
       )}
-      <BatchTable batches={list.data} statuses={statuses} devices={devicesById} showDevice now={now} />
+      {running.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-3 text-heading">Running</h2>
+          <BatchList batches={running} statuses={statuses} devices={devicesById} showDevice now={now} />
+        </section>
+      )}
+      {ended.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-heading">Ended</h2>
+          <BatchList batches={ended} statuses={statuses} devices={devicesById} showDevice now={now} />
+        </section>
+      )}
     </>
   );
 }

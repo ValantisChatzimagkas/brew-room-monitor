@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchTable } from "@/components/batch-table";
+import { BatchList } from "@/components/batch-list";
+import { ItemListSkeleton } from "@/components/item-list";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
@@ -88,13 +89,7 @@ function DeviceDetailSkeleton() {
 }
 
 function BatchesSkeleton() {
-  return (
-    <div className="grid gap-2">
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-10 w-full" />
-      ))}
-    </div>
-  );
+  return <ItemListSkeleton rows={3} />;
 }
 
 async function DeviceDetail({
@@ -258,7 +253,7 @@ async function DeviceBatches({
       {batches.length === BATCHES_LIMIT && (
         <p className="mb-2 text-label text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
       )}
-      <BatchTable
+      <BatchList
         batches={batches}
         statuses={statuses}
         devices={new Map([[device.id, { name: device.name, kind: device.kind }]])}
