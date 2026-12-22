@@ -78,7 +78,7 @@ function CatalogSection({
           <Item key={entry.id} variant="outline" role="listitem" className="text-label">
             <ItemContent className="min-w-0 gap-2">
               <ItemTitle className="max-w-full">
-                <span className="min-w-0 truncate">{entry.name}</span>
+                <h3 className="min-w-0 truncate">{entry.name}</h3>
               </ItemTitle>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
                 {entry.facts.map((fact) => (
