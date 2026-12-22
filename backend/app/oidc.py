@@ -21,6 +21,8 @@ LEEWAY_SECONDS = 30
 HTTP_TIMEOUT_SECONDS = 5
 JWKS_TTL_SECONDS = 3600  # keys older than this are refreshed (best effort) on the next request
 JWKS_MIN_REFETCH_SECONDS = 60  # at most one fetch attempt per issuer in this window
+JWKS_COLD_WAIT_SECONDS = 10  # longest a cold request waits for the fetch another one is running
+JWKS_MAX_COLD_WAITERS = 8  # more than this waiting at once get a 503 at once
 MAX_SUBJECT_LENGTH = 255  # OIDC upper bound
 
 
@@ -41,12 +43,18 @@ class Identity:
 @dataclass
 class _Provider:
     """Cached keys for one issuer. Endpoints are sync and share the threadpool with device ingest,
-    so no request may queue behind a slow fetch: the lock is only ever tried, never waited on."""
+    so no request may queue behind a slow fetch: the lock is never waited on to fetch or refresh.
+    Only a cold request, with nothing to verify with, waits for the fetch someone else is running,
+    for at most JWKS_COLD_WAIT_SECONDS and with at most JWKS_MAX_COLD_WAITERS parked at once, so
+    unauthenticated traffic cannot take every thread. It never fetches itself."""
 
     keys: jwt.PyJWKSet | None = None
     fetched_at: float = 0.0  # last successful fetch
     attempted_at: float | None = None  # last fetch attempt, successful or not
     lock: threading.Lock = field(default_factory=threading.Lock)
+    cold_waiters: threading.BoundedSemaphore = field(
+        default_factory=lambda: threading.BoundedSemaphore(JWKS_MAX_COLD_WAITERS)
+    )
 
 
 @lru_cache
@@ -110,10 +118,24 @@ def _refresh(provider: _Provider, issuer: str, still_needed: Callable[[], bool])
         provider.lock.release()
 
 
+def _await_cold_fetch(provider: _Provider) -> None:
+    """Wait, bounded, for the fetch another request is running; never fetches itself."""
+    if not provider.cold_waiters.acquire(blocking=False):
+        return
+    try:
+        # The fetcher holds the lock for its whole fetch: getting it means the fetch is over.
+        # With no fetch running (cooldown) it is free, so nobody parks without a fetch to wait for.
+        if provider.lock.acquire(timeout=JWKS_COLD_WAIT_SECONDS):
+            provider.lock.release()
+    finally:
+        provider.cold_waiters.release()
+
+
 def _signing_key(issuer: str, kid: str) -> jwt.PyJWK:
     provider = _provider(issuer)
     if provider.keys is None:  # cold: nothing to verify with until a fetch succeeds
-        _refresh(provider, issuer, lambda: provider.keys is None)
+        if _refresh(provider, issuer, lambda: provider.keys is None) is None:
+            _await_cold_fetch(provider)
         if provider.keys is None:
             raise ProviderUnavailable
     key = _find(provider.keys, kid)

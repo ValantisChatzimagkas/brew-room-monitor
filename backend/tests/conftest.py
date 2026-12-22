@@ -180,12 +180,20 @@ class FakeIssuer:
         self.fail = False  # discovery and JWKS answer 500: a provider outage
         self.discovery_hits = 0
         self.jwks_hits = 0
+        # `hold()` keeps the discovery request unanswered until `open()`, so a test can run
+        # requests while a key fetch is in flight. `fetch_started` is set when it arrives.
+        self.fetch_started = threading.Event()
+        self._gate = threading.Event()
+        self._gate.set()
         issuer = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 if self.path == "/.well-known/openid-configuration":
                     issuer.discovery_hits += 1
+                    issuer.fetch_started.set()
+                    # Long safety timeout: a test that forgets `open()` must not hang the suite.
+                    issuer._gate.wait(30)
                     body: dict[str, Any] = {"issuer": issuer.url, "jwks_uri": issuer.url + "jwks"}
                 elif self.path == "/jwks":
                     issuer.jwks_hits += 1
@@ -217,6 +225,13 @@ class FakeIssuer:
         public = jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key(), as_dict=True)
         return {**public, "kid": self.kid, "use": "sig", "alg": "RS256"}
 
+    def hold(self) -> None:
+        self.fetch_started.clear()  # an earlier fetch may have set it
+        self._gate.clear()
+
+    def open(self) -> None:
+        self._gate.set()
+
     def rotate(self) -> None:
         """Publish a new signing key under a new kid (the old one is gone)."""
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -233,6 +248,7 @@ class FakeIssuer:
         return jwt.encode(claims, key or self.key, algorithm=alg, headers={"kid": kid or self.kid})
 
     def close(self) -> None:
+        self.open()
         self._server.shutdown()
         self._server.server_close()
         self._thread.join()
