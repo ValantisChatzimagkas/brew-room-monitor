@@ -17,11 +17,9 @@ export async function generateMetadata({ params }: PageProps<"/batches/[id]/edit
 
 export default function EditBatchPage({ params }: PageProps<"/batches/[id]/edit">) {
   return (
-    <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <EditBatch params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <EditBatch params={params} />
+    </Suspense>
   );
 }
 

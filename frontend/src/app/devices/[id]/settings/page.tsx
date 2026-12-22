@@ -21,11 +21,9 @@ export async function generateMetadata({ params }: PageProps<"/devices/[id]/sett
 
 export default function DeviceSettingsPage({ params }: PageProps<"/devices/[id]/settings">) {
   return (
-    <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <DeviceSettings params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <DeviceSettings params={params} />
+    </Suspense>
   );
 }
 

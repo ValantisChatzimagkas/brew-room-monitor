@@ -12,11 +12,9 @@ export const metadata: Metadata = { title: "Start a batch" };
 
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
   return (
-    <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <NewBatch params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <NewBatch params={params} />
+    </Suspense>
   );
 }
 

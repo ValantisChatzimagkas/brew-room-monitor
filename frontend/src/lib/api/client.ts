@@ -134,12 +134,11 @@ export type BatchYeastStatus = { status: YeastStatus; lastReadingAt: string | nu
 
 /** Each batch's detail (summary and newest reading per metric), in `ids` order: one `GET /batches/{id}` per id. */
 export async function batchDetails(ids: readonly number[]): Promise<BatchDetail[]> {
-  const api = await getApi();
   return Promise.all(
     ids.map(async (id) => {
-      const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
-      if (result.error) throw new Error("Failed to load data from the API");
-      return result.data;
+      const batch = await loadBatch(id);
+      if (!batch) throw new Error("Failed to load data from the API");
+      return batch;
     }),
   );
 }

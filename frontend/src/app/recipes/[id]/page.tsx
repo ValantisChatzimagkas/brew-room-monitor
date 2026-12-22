@@ -17,11 +17,9 @@ export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): 
 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
-    <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
-        <RecipeView params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
+      <RecipeView params={params} />
+    </Suspense>
   );
 }
 
