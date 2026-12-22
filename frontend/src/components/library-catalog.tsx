@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { CatalogNotes } from "@/components/catalog-notes";
 import { EmptyState } from "@/components/empty-state";
+import { FactList } from "@/components/item-list";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -80,14 +81,7 @@ function CatalogSection({
               <ItemTitle className="max-w-full">
                 <h3 className="min-w-0 truncate">{entry.name}</h3>
               </ItemTitle>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-                {entry.facts.map((fact) => (
-                  <div key={fact.label} className="min-w-0">
-                    <dt className="text-muted-foreground">{fact.label}</dt>
-                    <dd className="tabular-nums">{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <FactList facts={entry.facts} className="sm:grid-cols-3" />
               <div className="max-w-prose break-words">
                 <CatalogNotes {...entry} />
               </div>

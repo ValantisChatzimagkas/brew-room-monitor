@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { FactList } from "@/components/item-list";
 import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
+import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadRecipe, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
-import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers } from "@/lib/recipe";
+import { fermentableFacts, formatInput, formatRecipeNumbers, hopFacts } from "@/lib/recipe";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
   const id = parseId((await params).id);
@@ -83,56 +84,43 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
   );
 }
 
+/** Stacked rows, not a table: a table's columns overflow a phone, and a name may be 64 characters without a space. */
+function IngredientRows({
+  rows,
+  columns,
+}: {
+  rows: { name: string; facts: { label: string; value: string }[] }[];
+  columns: string;
+}) {
+  return (
+    <ItemGroup className="gap-2">
+      {rows.map(({ name, facts }, i) => (
+        // The list never changes and names may repeat, so the position is the key.
+        <Item key={i} variant="outline" role="listitem" className="text-label">
+          <ItemContent className="min-w-0 gap-2">
+            <ItemTitle className="max-w-full line-clamp-none">
+              <h3 className="min-w-0 break-words">{name}</h3>
+            </ItemTitle>
+            <FactList facts={facts} className={columns} />
+          </ItemContent>
+        </Item>
+      ))}
+    </ItemGroup>
+  );
+}
+
 function Fermentables({ additions }: { additions: RecipeDetail["fermentable_additions"] }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead className="text-right">Amount</TableHead>
-          <TableHead className="text-right">Colour</TableHead>
-          <TableHead className="text-right">Yield</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {additions.map((f, i) => (
-          // The list never changes and names may repeat, so the position is the key.
-          <TableRow key={i}>
-            <TableCell>{f.name}</TableCell>
-            <TableCell>{FERMENTABLE_TYPE_LABEL[f.type]}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatAmount(f.amount_g)}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatInput(f.color_lovibond)} °L</TableCell>
-            <TableCell className="text-right tabular-nums">{formatInput(f.yield_pct)} %</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <IngredientRows
+      rows={additions.map((f) => ({ name: f.name, facts: fermentableFacts(f) }))}
+      columns="sm:grid-cols-4"
+    />
   );
 }
 
 function Hops({ additions }: { additions: NonNullable<RecipeDetail["hop_additions"]> }) {
   if (additions.length === 0) return <p className="text-muted-foreground">No hop additions.</p>;
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead className="text-right">Amount</TableHead>
-          <TableHead className="text-right">Alpha acid</TableHead>
-          <TableHead className="text-right">Boil time</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {additions.map((h, i) => (
-          <TableRow key={i}>
-            <TableCell>{h.name}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatAmount(h.amount_g)}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatInput(h.alpha_acid_pct)} %</TableCell>
-            <TableCell className="text-right tabular-nums">{formatInput(h.boil_time_min)} min</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <IngredientRows rows={additions.map((h) => ({ name: h.name, facts: hopFacts(h) }))} columns="sm:grid-cols-3" />
   );
 }
