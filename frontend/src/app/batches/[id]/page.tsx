@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { AskBatch } from "@/components/ask-batch";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchCurrentState } from "@/components/batch-current-state";
+import { BatchState } from "@/components/batch-state";
 import { BatchNotes } from "@/components/batch-notes";
 import { BatchSummaryTable } from "@/components/batch-summary-table";
 import { BatchYeast } from "@/components/batch-yeast";
@@ -36,7 +36,7 @@ import {
   toBucketPoints,
 } from "@/lib/history";
 import { inMetricOrder, METRIC_INFO } from "@/lib/metrics";
-import { yeastRange, yeastStatus } from "@/lib/yeast";
+import { yeastRange } from "@/lib/yeast";
 
 export async function generateMetadata({ params }: PageProps<"/batches/[id]">): Promise<Metadata> {
   const id = parseId((await params).id);
@@ -106,7 +106,6 @@ async function BatchDetailView({
           },
         ];
   const range = yeastRange(batch) ?? undefined;
-  const temperature = batch.metrics.find((m) => m.metric === "temperature_c");
 
   return (
     <>
@@ -140,21 +139,7 @@ async function BatchDetailView({
           </>
         }
       />
-      {batch.ended_at === null && (
-        <div className="mb-6">
-          <BatchCurrentState
-            status={yeastStatus(batch, now)}
-            temperature={
-              temperature === undefined
-                ? null
-                : { value: temperature.latest_value, recordedAt: temperature.latest_recorded_at }
-            }
-            range={yeastRange(batch)}
-            ambient={device?.kind === "ambient"}
-            now={now}
-          />
-        </div>
-      )}
+      <BatchState batch={batch} ambient={device?.kind === "ambient"} now={now} />
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <nav aria-label="Period" className="flex flex-wrap gap-2">
           {BATCH_PERIODS.map((p) => (
