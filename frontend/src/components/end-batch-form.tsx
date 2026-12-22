@@ -6,6 +6,7 @@ import { endBatch } from "@/app/batches/[id]/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { invalidProps } from "@/lib/form";
 import { localInputToUtc, toLocalInput } from "@/lib/time";
 
 /** "End batch" button that opens an inline form for the end time, entered in the browser's local time. */
@@ -45,9 +46,9 @@ function OpenForm({ batchId, initial, onClose }: { batchId: number; initial: str
           type="datetime-local"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          aria-invalid={error !== null || undefined}
+          {...invalidProps(error && "end-time-error")}
         />
-        <FieldError>{error}</FieldError>
+        <FieldError id="end-time-error">{error}</FieldError>
       </Field>
       <div className="flex gap-2">
         <Button type="submit" variant="destructive" disabled={pending}>

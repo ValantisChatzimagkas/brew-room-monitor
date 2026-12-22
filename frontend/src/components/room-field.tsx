@@ -4,6 +4,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { NEW_ROOM, type NewDeviceErrors } from "@/lib/devices";
+import { invalidProps } from "@/lib/form";
 
 export type Room = { id: number; name: string };
 
@@ -31,7 +32,7 @@ export function RoomField({
           id="device-room"
           value={room}
           onChange={(e) => onRoomChange(e.target.value)}
-          aria-invalid={errors.room !== undefined || undefined}
+          {...invalidProps(errors.room && "device-room-error")}
         >
           {rooms.map((r) => (
             <NativeSelectOption key={r.id} value={String(r.id)}>
@@ -40,7 +41,7 @@ export function RoomField({
           ))}
           <NativeSelectOption value={NEW_ROOM}>New room…</NativeSelectOption>
         </NativeSelect>
-        <FieldError>{errors.room}</FieldError>
+        <FieldError id="device-room-error">{errors.room}</FieldError>
       </Field>
       {room === NEW_ROOM && (
         <Field data-invalid={errors.newRoom !== undefined || undefined}>
@@ -50,9 +51,9 @@ export function RoomField({
             value={newRoom}
             maxLength={64}
             onChange={(e) => onNewRoomChange(e.target.value)}
-            aria-invalid={errors.newRoom !== undefined || undefined}
+            {...invalidProps(errors.newRoom && "device-new-room-error")}
           />
-          <FieldError>{errors.newRoom}</FieldError>
+          <FieldError id="device-new-room-error">{errors.newRoom}</FieldError>
         </Field>
       )}
     </>

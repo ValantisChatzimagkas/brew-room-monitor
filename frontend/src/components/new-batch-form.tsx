@@ -10,6 +10,7 @@ import { useHydrated } from "@/components/local-date-time";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { invalidProps } from "@/lib/form";
 import { localInputToUtc, toLocalInput } from "@/lib/time";
 import { pickStrain, renameYeast, type StrainOption, type YeastFields } from "@/lib/yeast";
 
@@ -88,9 +89,9 @@ function HydratedForm(props: Props) {
           value={name}
           maxLength={64}
           onChange={(e) => setName(e.target.value)}
-          aria-invalid={errors.name !== undefined || undefined}
+          {...invalidProps(errors.name && "batch-name-error")}
         />
-        <FieldError>{errors.name}</FieldError>
+        <FieldError id="batch-name-error">{errors.name}</FieldError>
       </Field>
       <Field data-invalid={startReason !== undefined || ended !== null || undefined}>
         <FieldLabel htmlFor="batch-start">Start time</FieldLabel>
@@ -99,11 +100,11 @@ function HydratedForm(props: Props) {
           type="datetime-local"
           value={start}
           onChange={(e) => setStart(e.target.value)}
-          aria-invalid={startReason !== undefined || ended !== null || undefined}
+          {...invalidProps(startReason && "batch-start-error", ended !== null && "batch-start-conflict")}
         />
-        <FieldError>{startReason}</FieldError>
+        <FieldError id="batch-start-error">{startReason}</FieldError>
         {ended !== null && (
-          <FieldError>
+          <FieldError id="batch-start-conflict">
             {batch ? "It" : "A new batch runs until you end it, so it"} must start after {conflictLink} ended (
             {new Date(ended).toLocaleString()}).
           </FieldError>
@@ -133,9 +134,9 @@ function HydratedForm(props: Props) {
           value={yeast.yeastName}
           maxLength={64}
           onChange={(e) => setYeast(renameYeast(yeast, e.target.value))}
-          aria-invalid={errors.yeastName !== undefined || undefined}
+          {...invalidProps(errors.yeastName && "batch-yeast-error")}
         />
-        <FieldError>{errors.yeastName}</FieldError>
+        <FieldError id="batch-yeast-error">{errors.yeastName}</FieldError>
       </Field>
       <FieldSet>
         <FieldLegend variant="label">Yeast temperature range (optional)</FieldLegend>
@@ -150,9 +151,9 @@ function HydratedForm(props: Props) {
               inputMode="decimal"
               value={yeast.yeastMin}
               onChange={(e) => setYeast({ ...yeast, yeastMin: e.target.value })}
-              aria-invalid={errors.yeastMin !== undefined || undefined}
+              {...invalidProps(errors.yeastMin && "batch-yeast-min-error")}
             />
-            <FieldError>{errors.yeastMin}</FieldError>
+            <FieldError id="batch-yeast-min-error">{errors.yeastMin}</FieldError>
           </Field>
           <Field data-invalid={errors.yeastMax !== undefined || undefined}>
             <FieldLabel htmlFor="batch-yeast-max">Max °C</FieldLabel>
@@ -163,9 +164,9 @@ function HydratedForm(props: Props) {
               inputMode="decimal"
               value={yeast.yeastMax}
               onChange={(e) => setYeast({ ...yeast, yeastMax: e.target.value })}
-              aria-invalid={errors.yeastMax !== undefined || undefined}
+              {...invalidProps(errors.yeastMax && "batch-yeast-max-error")}
             />
-            <FieldError>{errors.yeastMax}</FieldError>
+            <FieldError id="batch-yeast-max-error">{errors.yeastMax}</FieldError>
           </Field>
         </div>
       </FieldSet>
