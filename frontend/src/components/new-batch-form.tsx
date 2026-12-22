@@ -4,12 +4,13 @@ import Link from "next/link";
 import { type FormEvent, startTransition, useActionState, useMemo, useState } from "react";
 
 import { editBatch } from "@/app/batches/[id]/edit/actions";
-import { startBatch } from "@/app/devices/[id]/batches/new/actions";
+import { type NewBatchState, startBatch } from "@/app/devices/[id]/batches/new/actions";
 import { FormLayout, FormSkeleton } from "@/components/form-layout";
 import { useHydrated } from "@/components/local-date-time";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { invalidProps } from "@/lib/form";
 import { localInputToUtc, toLocalInput } from "@/lib/time";
 import { pickStrain, renameYeast, type StrainOption, type YeastFields } from "@/lib/yeast";
 
@@ -19,6 +20,8 @@ export type EditableBatch = {
   name: string;
   startedAt: string;
 } & YeastFields;
+/** No result to show: the form's initial state, and what a dismissed result displays as. */
+const NO_RESULT: NewBatchState = { errors: {}, conflict: null };
 type Props = { strains: StrainOption[] } & ({ deviceId: number } | { batch: EditableBatch });
 
 /**
@@ -46,8 +49,11 @@ function HydratedForm(props: Props) {
   // Bumped on a failed start-time check so a repeated identical client error still moves focus again.
   const [submitAttempt, setSubmitAttempt] = useState(0);
   const action = "batch" in props ? editBatch.bind(null, props.batch.id) : startBatch.bind(null, props.deviceId);
-  const [state, formAction, pending] = useActionState(action, { errors: {}, conflict: null });
-  const { errors, conflict } = state;
+  const [state, formAction, pending] = useActionState(action, NO_RESULT);
+  // A failed client check never reaches the server, so the previous result isn't about this submit: hide it
+  // until the next result arrives, or its old errors would keep focus on a field that is now valid.
+  const [dismissed, setDismissed] = useState<NewBatchState | null>(null);
+  const { errors, conflict } = state === dismissed ? NO_RESULT : state;
   const focusTrigger = useMemo(() => ({ state, submitAttempt }), [state, submitAttempt]);
   const startReason = startError ?? errors.startedAt;
   const ended = conflict !== null && conflict.endedAt !== null ? conflict.endedAt : null;
@@ -61,7 +67,10 @@ function HydratedForm(props: Props) {
     event.preventDefault();
     const utc = localInputToUtc(start);
     setStartError(utc === null ? "Enter a valid start time." : null);
-    if (utc === null) setSubmitAttempt((n) => n + 1);
+    if (utc === null) {
+      setDismissed(state);
+      setSubmitAttempt((n) => n + 1);
+    }
     if (utc !== null) startTransition(() => formAction({ name, startedAt: utc, ...yeast }));
   }
 
@@ -80,9 +89,9 @@ function HydratedForm(props: Props) {
           value={name}
           maxLength={64}
           onChange={(e) => setName(e.target.value)}
-          aria-invalid={errors.name !== undefined || undefined}
+          {...invalidProps(errors.name && "batch-name-error")}
         />
-        <FieldError>{errors.name}</FieldError>
+        <FieldError id="batch-name-error">{errors.name}</FieldError>
       </Field>
       <Field data-invalid={startReason !== undefined || ended !== null || undefined}>
         <FieldLabel htmlFor="batch-start">Start time</FieldLabel>
@@ -91,11 +100,11 @@ function HydratedForm(props: Props) {
           type="datetime-local"
           value={start}
           onChange={(e) => setStart(e.target.value)}
-          aria-invalid={startReason !== undefined || ended !== null || undefined}
+          {...invalidProps(startReason && "batch-start-error", ended !== null && "batch-start-conflict")}
         />
-        <FieldError>{startReason}</FieldError>
+        <FieldError id="batch-start-error">{startReason}</FieldError>
         {ended !== null && (
-          <FieldError>
+          <FieldError id="batch-start-conflict">
             {batch ? "It" : "A new batch runs until you end it, so it"} must start after {conflictLink} ended (
             {new Date(ended).toLocaleString()}).
           </FieldError>
@@ -125,9 +134,9 @@ function HydratedForm(props: Props) {
           value={yeast.yeastName}
           maxLength={64}
           onChange={(e) => setYeast(renameYeast(yeast, e.target.value))}
-          aria-invalid={errors.yeastName !== undefined || undefined}
+          {...invalidProps(errors.yeastName && "batch-yeast-error")}
         />
-        <FieldError>{errors.yeastName}</FieldError>
+        <FieldError id="batch-yeast-error">{errors.yeastName}</FieldError>
       </Field>
       <FieldSet>
         <FieldLegend variant="label">Yeast temperature range (optional)</FieldLegend>
@@ -142,9 +151,9 @@ function HydratedForm(props: Props) {
               inputMode="decimal"
               value={yeast.yeastMin}
               onChange={(e) => setYeast({ ...yeast, yeastMin: e.target.value })}
-              aria-invalid={errors.yeastMin !== undefined || undefined}
+              {...invalidProps(errors.yeastMin && "batch-yeast-min-error")}
             />
-            <FieldError>{errors.yeastMin}</FieldError>
+            <FieldError id="batch-yeast-min-error">{errors.yeastMin}</FieldError>
           </Field>
           <Field data-invalid={errors.yeastMax !== undefined || undefined}>
             <FieldLabel htmlFor="batch-yeast-max">Max °C</FieldLabel>
@@ -155,9 +164,9 @@ function HydratedForm(props: Props) {
               inputMode="decimal"
               value={yeast.yeastMax}
               onChange={(e) => setYeast({ ...yeast, yeastMax: e.target.value })}
-              aria-invalid={errors.yeastMax !== undefined || undefined}
+              {...invalidProps(errors.yeastMax && "batch-yeast-max-error")}
             />
-            <FieldError>{errors.yeastMax}</FieldError>
+            <FieldError id="batch-yeast-max-error">{errors.yeastMax}</FieldError>
           </Field>
         </div>
       </FieldSet>

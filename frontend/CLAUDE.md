@@ -24,7 +24,7 @@ Next 16 with `cacheComponents` on. APIs differ from older Next: check `node_modu
 
 ## Page design
 - Order a page top to bottom: the answer the user came for (a status word, such as a batch's yeast status), then what needs attention (in a list, those items first), then the detail (charts, tables, history).
-- A form is a `FormLayout` (`src/components/form-layout.tsx`): framed column, primary action then `Cancel`, and focus on the first `aria-invalid` field after a failed submit. `FormSkeleton` is its loading state.
+- A form is a `FormLayout` (`src/components/form-layout.tsx`): framed column, primary action then `Cancel`, and focus on the first `aria-invalid` field after a failed submit. A field's error is wired with `invalidProps(message && "<control id>-error")` (`src/lib/form.ts`) on the control and that `id` on its `FieldError`, so the message is the control's description. `FormSkeleton` is its loading state.
 - An action lives on the page of the object it changes (`End batch` on the batch page). Other pages link there instead of repeating its form.
 - Order actions by how often they're used: the every-brew action first; rare ones (rename, re-key, revoke) one level down, in a menu or a separate view.
 - Every page starts with `PageHeader` (`src/components/page-header.tsx`): a back link on detail pages, the title, one metadata line, `actions`. No page renders its own `<h1>` or `<main>` (lint). At most one filled button per view, and it is the view's main action. Filled is the `default` variant of `Button` / `buttonVariants()`, which is also what no `variant` gives. A selected toggle or the current nav item is a `ToggleLink` (`src/components/toggle-link.tsx`), never a filled button.

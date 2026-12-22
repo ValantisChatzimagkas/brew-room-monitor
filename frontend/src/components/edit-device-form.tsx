@@ -7,6 +7,7 @@ import { FormLayout } from "@/components/form-layout";
 import { type Room, RoomField } from "@/components/room-field";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { invalidProps } from "@/lib/form";
 
 /** Form that renames a device and, for an ambient one, moves it to another room. Typed values survive an error. */
 export function EditDeviceForm({
@@ -48,9 +49,9 @@ export function EditDeviceForm({
           value={name}
           maxLength={64}
           onChange={(e) => setName(e.target.value)}
-          aria-invalid={errors.name !== undefined || undefined}
+          {...invalidProps(errors.name && "device-name-error")}
         />
-        <FieldError>{errors.name}</FieldError>
+        <FieldError id="device-name-error">{errors.name}</FieldError>
       </Field>
       {kind === "ambient" && (
         <RoomField

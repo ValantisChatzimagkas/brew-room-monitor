@@ -12,6 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { DEVICE_KIND_LABEL, FIRMWARE_DOCS, NEW_ROOM } from "@/lib/devices";
+import { invalidProps } from "@/lib/form";
 
 /**
  * Form that registers a device and then shows its token once. The token lives only in the inner form's
@@ -72,9 +73,9 @@ function OpenForm({ rooms, onReset }: { rooms: Room[]; onReset: () => void }) {
           value={name}
           maxLength={64}
           onChange={(e) => setName(e.target.value)}
-          aria-invalid={errors.name !== undefined || undefined}
+          {...invalidProps(errors.name && "device-name-error")}
         />
-        <FieldError>{errors.name}</FieldError>
+        <FieldError id="device-name-error">{errors.name}</FieldError>
       </Field>
       <Field data-invalid={errors.kind !== undefined || undefined}>
         <FieldLabel htmlFor="device-kind">Kind</FieldLabel>
@@ -82,12 +83,12 @@ function OpenForm({ rooms, onReset }: { rooms: Room[]; onReset: () => void }) {
           id="device-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          aria-invalid={errors.kind !== undefined || undefined}
+          {...invalidProps(errors.kind && "device-kind-error")}
         >
           <NativeSelectOption value="ambient">{DEVICE_KIND_LABEL.ambient} (measures a room)</NativeSelectOption>
           <NativeSelectOption value="in_vessel">{DEVICE_KIND_LABEL.in_vessel} (floats in the fermenter)</NativeSelectOption>
         </NativeSelect>
-        <FieldError>{errors.kind}</FieldError>
+        <FieldError id="device-kind-error">{errors.kind}</FieldError>
       </Field>
       {kind === "ambient" && (
         <RoomField
