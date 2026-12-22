@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { RegisterDeviceForm } from "@/components/register-device-form";
 import { getApi } from "@/lib/api/client";
+
+export const metadata: Metadata = { title: "Register a device" };
 
 export default function NewDevicePage() {
   return (

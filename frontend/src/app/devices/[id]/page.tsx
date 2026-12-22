@@ -1,5 +1,6 @@
 import { Settings } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -30,6 +31,13 @@ import { METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
 import { deviceStatus, noRecentDataText } from "@/lib/status";
 
 const BATCHES_LIMIT = 10;
+
+export async function generateMetadata({ params }: PageProps<"/devices/[id]">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const device = id === null ? undefined : await findDevice(id);
+  if (!device) notFound();
+  return { title: device.name };
+}
 
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (

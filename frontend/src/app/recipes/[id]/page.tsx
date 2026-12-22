@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getApi, type RecipeDetail } from "@/lib/api/client";
+import { loadRecipe, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
 import { FERMENTABLE_TYPE_LABEL, formatAmount, formatInput, formatRecipeNumbers } from "@/lib/recipe";
+
+export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const recipe = id === null ? undefined : await loadRecipe(id);
+  if (!recipe) notFound();
+  return { title: recipe.name };
+}
 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
@@ -22,12 +30,8 @@ async function RecipeView({ params }: Pick<PageProps<"/recipes/[id]">, "params">
   const id = parseId(rawId);
   if (id === null) notFound();
 
-  const api = await getApi();
-  // A foreign recipe answers 404 like a missing one.
-  const result = await api.GET("/api/v1/recipes/{recipe_id}", { params: { path: { recipe_id: id } } });
-  if (result.response.status === 404) notFound();
-  if (result.error) throw new Error("Failed to load data from the API");
-  const recipe = result.data;
+  const recipe = await loadRecipe(id);
+  if (!recipe) notFound();
 
   return (
     <>

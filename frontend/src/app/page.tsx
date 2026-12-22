@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -17,6 +18,8 @@ import { groupByRoom } from "@/lib/rooms";
 import { deviceStatus, noRecentDataText } from "@/lib/status";
 import { formatAge, sharedAge } from "@/lib/time";
 import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function Home() {
   return (

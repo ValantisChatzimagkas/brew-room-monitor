@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -15,7 +16,7 @@ import { PageHeader } from "@/components/page-header";
 import { ToggleLink } from "@/components/toggle-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { findDevice, getApi, listYeasts } from "@/lib/api/client";
+import { findDevice, getApi, listYeasts, loadBatch } from "@/lib/api/client";
 import {
   autoBucket,
   BATCH_PERIODS,
@@ -35,6 +36,13 @@ import {
 } from "@/lib/history";
 import { inMetricOrder, METRIC_INFO } from "@/lib/metrics";
 import { yeastRange, yeastStatus } from "@/lib/yeast";
+
+export async function generateMetadata({ params }: PageProps<"/batches/[id]">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const batch = id === null ? undefined : await loadBatch(id);
+  if (!batch) notFound();
+  return { title: batch.name };
+}
 
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
@@ -61,11 +69,8 @@ async function BatchDetailView({
 
   const api = await getApi(); // must come before new Date(): it opts the render out of prerendering
   const now = new Date();
-  // A foreign batch answers 404 like a missing one.
-  const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
-  if (result.response.status === 404) notFound();
-  if (result.error) throw new Error("Failed to load data from the API");
-  const batch = result.data;
+  const batch = await loadBatch(id);
+  if (!batch) notFound();
   const { from, to } = batchWindow(batch, period, now);
   const bucket = pickBucket(requested, to - from);
   // A manual size over the API's cap falls back to Auto, and the nav says so.

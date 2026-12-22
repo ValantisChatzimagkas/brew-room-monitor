@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
-import { getApi, listStrainOptions } from "@/lib/api/client";
+import { listStrainOptions, loadBatch } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
 import { knownStrainId } from "@/lib/yeast";
+
+export async function generateMetadata({ params }: PageProps<"/batches/[id]/edit">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const batch = id === null ? undefined : await loadBatch(id);
+  if (!batch) notFound();
+  return { title: `Edit ${batch.name}` };
+}
 
 export default function EditBatchPage({ params }: PageProps<"/batches/[id]/edit">) {
   return (
@@ -22,12 +30,8 @@ async function EditBatch({ params }: Pick<PageProps<"/batches/[id]/edit">, "para
   const id = parseId(rawId);
   if (id === null) notFound();
 
-  const api = await getApi();
-  // A foreign batch answers 404 like a missing one.
-  const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
-  if (result.response.status === 404) notFound();
-  if (result.error) throw new Error("Failed to load data from the API");
-  const batch = result.data;
+  const batch = await loadBatch(id);
+  if (!batch) notFound();
   const bound = (value: number | null | undefined) => String(value ?? "");
   const strains = await listStrainOptions();
   const editable = {

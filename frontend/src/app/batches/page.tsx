@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -6,6 +7,8 @@ import { PageHeader } from "@/components/page-header";
 import { StartBatchLink } from "@/components/start-batch";
 import { getApi, listDevices, yeastStatuses } from "@/lib/api/client";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
+
+export const metadata: Metadata = { title: "Batches" };
 
 export default function BatchesPage() {
   return (

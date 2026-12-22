@@ -4,6 +4,7 @@ import { AccessTokenError } from "@auth0/nextjs-auth0/errors";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import createClient from "openapi-fetch";
+import { cache } from "react";
 
 import { getAuth0, signInPath } from "@/lib/auth0";
 import { findRoom, type NewDevice, type NewDeviceErrors } from "@/lib/devices";
@@ -77,10 +78,30 @@ export async function listDevices(): Promise<Device[]> {
   return devices.data;
 }
 
+// `cache()` below: `generateMetadata` and the page body read the same row in one request, one API call.
+
 /** No GET /devices/{id}: find in `listDevices()`. */
-export async function findDevice(id: number): Promise<Device | undefined> {
+export const findDevice = cache(async (id: number): Promise<Device | undefined> => {
   return (await listDevices()).find((d) => d.id === id);
-}
+});
+
+/** A batch; `undefined` when it is missing or another user's (the API answers 404 for both). */
+export const loadBatch = cache(async (id: number): Promise<BatchDetail | undefined> => {
+  const api = await getApi();
+  const result = await api.GET("/api/v1/batches/{batch_id}", { params: { path: { batch_id: id } } });
+  if (result.response.status === 404) return undefined;
+  if (result.error) throw new Error("Failed to load data from the API");
+  return result.data;
+});
+
+/** A recipe; `undefined` when it is missing or another user's. */
+export const loadRecipe = cache(async (id: number): Promise<RecipeDetail | undefined> => {
+  const api = await getApi();
+  const result = await api.GET("/api/v1/recipes/{recipe_id}", { params: { path: { recipe_id: id } } });
+  if (result.response.status === 404) return undefined;
+  if (result.error) throw new Error("Failed to load data from the API");
+  return result.data;
+});
 
 /** The yeast catalog, in its file's order. */
 export async function listYeasts(): Promise<Yeast[]> {

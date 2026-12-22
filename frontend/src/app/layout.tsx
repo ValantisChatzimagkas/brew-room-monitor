@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Brew Room Monitor",
+  title: { default: "Brew Room Monitor", template: "%s · Brew Room Monitor" },
   description: "Brewing room conditions and yeast insights",
 };
 

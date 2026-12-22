@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -10,6 +11,8 @@ import { formatAge } from "@/lib/time";
 
 // The route's max; an older recipe beyond it is not listed.
 const RECIPES_LIMIT = 500;
+
+export const metadata: Metadata = { title: "Recipes" };
 
 export default function RecipesPage() {
   return (

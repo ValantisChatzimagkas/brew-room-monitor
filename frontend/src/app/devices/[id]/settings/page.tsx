@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -10,6 +11,13 @@ import type { Room } from "@/components/room-field";
 import { findDevice, getApi } from "@/lib/api/client";
 import { NEW_ROOM } from "@/lib/devices";
 import { parseId } from "@/lib/history";
+
+export async function generateMetadata({ params }: PageProps<"/devices/[id]/settings">): Promise<Metadata> {
+  const id = parseId((await params).id);
+  const device = id === null ? undefined : await findDevice(id);
+  if (!device) notFound();
+  return { title: `${device.name} settings` };
+}
 
 export default function DeviceSettingsPage({ params }: PageProps<"/devices/[id]/settings">) {
   return (

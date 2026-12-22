@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +7,8 @@ import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
 import { findDevice, getApi, listStrainOptions } from "@/lib/api/client";
 import { blockingBatch, parseId } from "@/lib/history";
+
+export const metadata: Metadata = { title: "Start a batch" };
 
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
   return (
