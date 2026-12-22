@@ -12,6 +12,51 @@ import { yeastPosition, type YeastRange } from "@/lib/yeast";
 const MARKER_SIZE = 5;
 const OUT_OF_RANGE_LABEL = { above: "Above yeast range", below: "Below yeast range" } as const;
 
+function ChartLegend({
+  label,
+  hasRange,
+  yeastRange,
+  beside,
+}: {
+  label: string;
+  hasRange: boolean;
+  yeastRange?: YeastRange;
+  beside: boolean;
+}) {
+  return (
+    <ul
+      className={`flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground ${beside ? "lg:w-40 lg:flex-none lg:flex-col" : ""}`}
+    >
+      <li className="flex items-center gap-2">
+        <span aria-hidden className="h-0.5 w-4 shrink-0 bg-series" />
+        {label}
+      </li>
+      {hasRange && (
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="h-2 w-4 shrink-0 bg-series/15" />
+          Min–max
+        </li>
+      )}
+      {yeastRange && (
+        <>
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="h-2 w-4 shrink-0 bg-yeast-range" />
+            Yeast range
+          </li>
+          <li className="flex items-center gap-2 text-out-of-range">
+            <span aria-hidden>▲</span>
+            {OUT_OF_RANGE_LABEL.above}
+          </li>
+          <li className="flex items-center gap-2 text-out-of-range">
+            <span aria-hidden>▼</span>
+            {OUT_OF_RANGE_LABEL.below}
+          </li>
+        </>
+      )}
+    </ul>
+  );
+}
+
 /** Times are formatted here, in the browser, so the server's timezone never reaches the HTML. */
 export function MetricChart({
   metric,
@@ -19,14 +64,19 @@ export function MetricChart({
   from,
   to,
   yeastRange,
+  legendBeside = false,
+  emptyMessage = "No readings in this period",
 }: {
   metric: Metric;
   points: (ChartPoint | BucketPoint | ChartGap)[];
   from: number;
   to: number;
   yeastRange?: YeastRange;
+  /** Legend in a column right of the chart from `lg`; below it otherwise. */
+  legendBeside?: boolean;
+  emptyMessage?: string;
 }) {
-  const { label, decimals } = METRIC_INFO[metric];
+  const { label } = METRIC_INFO[metric];
   const config: ChartConfig = {
     value: { label, color: "var(--color-series)" },
     range: { label: "Min–max", color: "var(--color-series)" },
@@ -35,9 +85,15 @@ export function MetricChart({
   const hasRange = points.some((p) => "range" in p);
   const position = (value: number) => (yeastRange ? yeastPosition(value, yeastRange) : "inside");
 
+  if (points.length === 0) {
+    return (
+      <div className="flex h-64 w-full items-center justify-center text-muted-foreground">{emptyMessage}</div>
+    );
+  }
+
   return (
-    <>
-      <ChartContainer config={config} className="aspect-auto h-64 w-full">
+    <div className={legendBeside ? "flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-4" : "flex flex-col gap-2"}>
+      <ChartContainer config={config} className="aspect-auto h-64 w-full min-w-0 flex-1">
         <ComposedChart data={points} margin={{ left: 8, right: 8 }}>
           <CartesianGrid vertical={false} />
           <XAxis
@@ -51,10 +107,10 @@ export function MetricChart({
           />
           <YAxis
             domain={["auto", "auto"]}
-            tickFormatter={(v: number) => v.toFixed(decimals)}
+            tickFormatter={(v: number) => formatValue(metric, v)}
             tickLine={false}
             axisLine={false}
-            width={48}
+            width="auto"
           />
           {yeastRange && (
             // extendDomain: the whole band stays visible even when every reading sits inside it.
@@ -132,12 +188,7 @@ export function MetricChart({
           />
         </ComposedChart>
       </ChartContainer>
-      {yeastRange && (
-        <p className="mt-2 text-label text-muted-foreground">
-          <span className="text-out-of-range">▲</span> above range · <span className="text-out-of-range">▼</span> below
-          range · Shaded: yeast range
-        </p>
-      )}
-    </>
+      <ChartLegend label={label} hasRange={hasRange} yeastRange={yeastRange} beside={legendBeside} />
+    </div>
   );
 }
