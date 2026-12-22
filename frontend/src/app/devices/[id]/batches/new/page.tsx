@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { EmptyState } from "@/components/empty-state";
+import { FormSkeleton } from "@/components/form-layout";
 import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
+import { buttonVariants } from "@/components/ui/button";
 import { findDevice, getApi, listStrainOptions } from "@/lib/api/client";
 import { blockingBatch, parseId } from "@/lib/history";
 
@@ -12,7 +15,7 @@ export const metadata: Metadata = { title: "Start a batch" };
 
 export default function NewBatchPage({ params }: PageProps<"/devices/[id]/batches/new">) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<FormSkeleton fields={5} header />}>
       <NewBatch params={params} />
     </Suspense>
   );
@@ -35,14 +38,13 @@ async function NewBatch({ params }: Pick<PageProps<"/devices/[id]/batches/new">,
     <>
       <PageHeader title="Start a batch" back={{ href: `/devices/${id}`, label: device.name }} />
       {device.revoked_at !== null ? (
-        <p className="text-muted-foreground">This device is revoked, so it can&apos;t start a batch.</p>
+        <EmptyState title="This device is revoked" description="A revoked device can't start a batch." />
       ) : blocking?.ended_at === null ? (
-        <p className="text-muted-foreground">
-          <Link href={`/batches/${blocking.id}`} className="underline">
-            {blocking.name}
-          </Link>{" "}
-          is already running on this device.
-        </p>
+        <EmptyState title="A batch is already running on this device" description={`${blocking.name} runs until you end it.`}>
+          <Link href={`/batches/${blocking.id}`} className={buttonVariants({ variant: "outline" })}>
+            Open {blocking.name}
+          </Link>
+        </EmptyState>
       ) : (
         <NewBatchForm deviceId={id} strains={strains} />
       )}

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { EmptyState } from "@/components/empty-state";
+import { ItemListSkeleton, LinkItem } from "@/components/item-list";
 import { PageHeader } from "@/components/page-header";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ItemGroup } from "@/components/ui/item";
 import { getApi } from "@/lib/api/client";
 import { formatInput } from "@/lib/recipe";
 import { formatAge } from "@/lib/time";
@@ -18,7 +19,7 @@ export default function RecipesPage() {
   return (
     <>
       <PageHeader title="Recipes" />
-      <Suspense fallback={<p className="text-muted-foreground">Loading recipes…</p>}>
+      <Suspense fallback={<ItemListSkeleton rows={4} />}>
         <RecipeList />
       </Suspense>
       <AutoRefresh />
@@ -34,7 +35,7 @@ async function RecipeList() {
 
   // No action to offer: the UI cannot create a recipe yet.
   if (list.data.length === 0) {
-    return <p className="text-muted-foreground">No recipes yet. Recipes you save appear here.</p>;
+    return <EmptyState title="No recipes yet" description="Recipes you save appear here." />;
   }
 
   return (
@@ -42,28 +43,21 @@ async function RecipeList() {
       {list.data.length === RECIPES_LIMIT && (
         <p className="mb-2 text-label text-muted-foreground">Showing {RECIPES_LIMIT} recipes, newest first.</p>
       )}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Recipe</TableHead>
-            <TableHead>Batch volume</TableHead>
-            <TableHead>Saved</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.data.map((r) => (
-            <TableRow key={r.id}>
-              <TableCell>
-                <Link href={`/recipes/${r.id}`} className="hover:underline">
-                  {r.name}
-                </Link>
-              </TableCell>
-              <TableCell>{formatInput(r.volume_l)} L</TableCell>
-              <TableCell>{formatAge(new Date(r.created_at), now)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <ItemGroup className="gap-2">
+        {list.data.map((r) => (
+          <LinkItem
+            key={r.id}
+            href={`/recipes/${r.id}`}
+            title={r.name}
+            description={
+              <>
+                <span className="text-label">{formatInput(r.volume_l)} L</span>
+                <span className="text-label">Saved {formatAge(new Date(r.created_at), now)}</span>
+              </>
+            }
+          />
+        ))}
+      </ItemGroup>
     </>
   );
 }

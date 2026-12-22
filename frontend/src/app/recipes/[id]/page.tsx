@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadRecipe, type RecipeDetail } from "@/lib/api/client";
 import { parseId } from "@/lib/history";
@@ -17,9 +18,28 @@ export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): 
 
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading recipe…</p>}>
+    <Suspense fallback={<RecipeSkeleton />}>
       <RecipeView params={params} />
     </Suspense>
+  );
+}
+
+function RecipeSkeleton() {
+  return (
+    <>
+      <PageHeaderSkeleton />
+      <div className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-12 w-16" />
+        ))}
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="mt-8">
+          <Skeleton className="mb-3 h-6 w-32" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      ))}
+    </>
   );
 }
 

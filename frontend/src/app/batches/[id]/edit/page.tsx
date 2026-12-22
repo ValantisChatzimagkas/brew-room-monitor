@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { FormSkeleton } from "@/components/form-layout";
 import { PageHeader } from "@/components/page-header";
 import { NewBatchForm } from "@/components/new-batch-form";
 import { listStrainOptions, loadBatch } from "@/lib/api/client";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/batches/[id]/edit
 
 export default function EditBatchPage({ params }: PageProps<"/batches/[id]/edit">) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<FormSkeleton fields={5} header />}>
       <EditBatch params={params} />
     </Suspense>
   );

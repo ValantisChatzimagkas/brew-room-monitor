@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchTable } from "@/components/batch-table";
+import { BatchList } from "@/components/batch-list";
+import { ItemListSkeleton } from "@/components/item-list";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
@@ -80,16 +81,6 @@ function DeviceDetailSkeleton() {
         ))}
       </div>
     </>
-  );
-}
-
-function BatchesSkeleton() {
-  return (
-    <div className="grid gap-2">
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-10 w-full" />
-      ))}
-    </div>
   );
 }
 
@@ -211,7 +202,7 @@ async function DeviceDetail({
       )}
       <section className="mt-8">
         <h2 className="mb-3 text-heading">Batches</h2>
-        <Suspense fallback={<BatchesSkeleton />}>
+        <Suspense fallback={<ItemListSkeleton rows={3} />}>
           <DeviceBatches device={device} batches={batchList.data} canStart={canStart} now={now} />
         </Suspense>
       </section>
@@ -254,7 +245,7 @@ async function DeviceBatches({
       {batches.length === BATCHES_LIMIT && (
         <p className="mb-2 text-label text-muted-foreground">Showing the newest {BATCHES_LIMIT} batches.</p>
       )}
-      <BatchTable
+      <BatchList
         batches={batches}
         statuses={statuses}
         devices={new Map([[device.id, { name: device.name, kind: device.kind }]])}

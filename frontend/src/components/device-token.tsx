@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, KeyRound } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -30,7 +30,8 @@ export function useResetOnHide(): [key: number, reset: () => void] {
   return [key, () => setKey(next)];
 }
 
-export function DeviceToken({ token }: { token: string }) {
+/** `primary` makes Copy the view's one filled button; leave it off where another button already is. */
+export function DeviceToken({ token, primary }: { token: string; primary?: boolean }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copyToken() {
@@ -44,20 +45,26 @@ export function DeviceToken({ token }: { token: string }) {
   }
 
   return (
-    <Field>
-      <FieldLabel htmlFor="device-token">Device token</FieldLabel>
-      <p className="text-label font-medium text-destructive">
-        Copy this token now. It won&apos;t be shown again. Flash it into the device config, not into git.
+    <Field className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+      <p className="flex items-center gap-2 text-heading">
+        <KeyRound aria-hidden="true" className="size-5 shrink-0 text-destructive" />
+        Copy this token now
       </p>
-      <div className="flex gap-2">
+      <FieldLabel htmlFor="device-token" className="sr-only">
+        Device token
+      </FieldLabel>
+      <p className="text-label font-medium text-destructive">
+        It won&apos;t be shown again. Flash it into the device config, not into git.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Input
           id="device-token"
           value={token}
           readOnly
           onFocus={(e) => e.currentTarget.select()}
-          className="font-mono"
+          className="min-w-0 font-mono"
         />
-        <Button variant="outline" onClick={copyToken}>
+        <Button variant={primary ? "default" : "outline"} onClick={copyToken} className="w-full sm:w-auto">
           {copy === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {copy === "copied" ? "Copied" : "Copy"}
         </Button>

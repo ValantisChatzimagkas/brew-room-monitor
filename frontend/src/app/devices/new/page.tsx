@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { FormSkeleton } from "@/components/form-layout";
 import { PageHeader } from "@/components/page-header";
 import { RegisterDeviceForm } from "@/components/register-device-form";
 import { getApi } from "@/lib/api/client";
@@ -11,7 +12,7 @@ export default function NewDevicePage() {
   return (
     <>
       <PageHeader title="Register a device" back={{ href: "/", label: "Dashboard" }} />
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton fields={3} />}>
         <NewDevice />
       </Suspense>
     </>

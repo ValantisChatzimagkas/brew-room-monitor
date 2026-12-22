@@ -24,6 +24,7 @@ Next 16 with `cacheComponents` on. APIs differ from older Next: check `node_modu
 
 ## Page design
 - Order a page top to bottom: the answer the user came for (a status word, such as a batch's yeast status), then what needs attention (in a list, those items first), then the detail (charts, tables, history).
+- A form is a `FormLayout` (`src/components/form-layout.tsx`): framed column, primary action then `Cancel`, and focus on the first `aria-invalid` field after a failed submit. `FormSkeleton` is its loading state.
 - An action lives on the page of the object it changes (`End batch` on the batch page). Other pages link there instead of repeating its form.
 - Order actions by how often they're used: the every-brew action first; rare ones (rename, re-key, revoke) one level down, in a menu or a separate view.
 - Every page starts with `PageHeader` (`src/components/page-header.tsx`): a back link on detail pages, the title, one metadata line, `actions`. No page renders its own `<h1>` or `<main>` (lint). At most one filled button per view, and it is the view's main action. Filled is the `default` variant of `Button` / `buttonVariants()`, which is also what no `variant` gives. A selected toggle or the current nav item is a `ToggleLink` (`src/components/toggle-link.tsx`), never a filled button.
@@ -31,13 +32,14 @@ Next 16 with `cacheComponents` on. APIs differ from older Next: check `node_modu
 - A status is shown by `StatusBadge` (`src/components/status-badge.tsx`), never as coloured text; a current reading is a `StatTile` (`src/components/stat-tile.tsx`).
 - Nothing on hover alone: what a `Tooltip`, a `HoverCard`, a `title` or a hover reveal shows is also on the page, or reachable by tap and keyboard.
 - One word per concept: show a status, kind or metric with its label from `src/lib/` (`METRIC_INFO`, `YEAST_STATUS_LABEL`, `DEVICE_STATUS_LABEL`, `DEVICE_KIND_LABEL`), and domain nouns (Device, Reading, Batch) with the root `CLAUDE.md` glossary terms. Never retype a label in a page or show a raw API value (`in_vessel`).
-- An empty state says what will appear and offers the one action that fills it (`No devices yet. Register your first device`, a link). When only a device can fill it, say what will (`Appears once the device sends a reading`). Never an API path or a curl command.
+- An empty state is an `EmptyState` (`src/components/empty-state.tsx`): a title and what will appear, with the one action that fills it as its child (`No devices yet` + a `Register your first device` link). When only a device can fill it, say what will (`Appears once the device sends a reading`). Never an API path or a curl command.
 
 ## Design system (shadcn on Base UI)
 - Before writing UI, in this order: reuse from `src/components/` → use `src/components/ui/` → `pnpm exec shadcn add <name>` (read `pnpm exec shadcn docs <name>` first) → only then compose a new component in `src/components/` from `ui/` pieces.
 - `src/components/ui/` is vendored shadcn code. Change it through the CLI (`add <name> --diff` for upstream fixes), or add a `cva` variant once two call sites need it. Never edit it to style one page.
 - Official `@shadcn` registry only; `.claude/settings.json` denies `shadcn add` with anything containing `/` (namespace, `owner/repo`, URL, path), so add by bare name: `add dialog`. If `add` installs npm packages, name them in your summary.
 - Colors, radius and fonts come from tokens in `src/app/globals.css`; Tailwind's default palette is removed. A new color (e.g. a status that needs a response) is a new semantic token there, with a dark value. Text sizes are the five roles `text-title`, `text-heading`, `text-stat`, `text-body`, `text-label`, defined once in `globals.css`; lint bans `text-sm`, `text-lg` etc. outside `components/ui/`.
+- Lists are `ItemGroup` / `Item` from `ui/item`, one row per entry; a row that links is a `LinkItem`, and `ItemListSkeleton` is the loading state (both in `src/components/item-list.tsx`).
 - Icons: `lucide-react`. Charts: shadcn `chart`. No other UI, icon or animation library, no CSS-in-JS.
 - `eslint.config.mjs` enforces the above (unknown classes, arbitrary values, raw form elements, primitive and foreign imports). Fix the code; don't disable a rule inline.
 
