@@ -3,13 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { StatTile } from "@/components/stat-tile";
+import { StatTile, StatTileSkeleton } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
 import { RunningBatchCard } from "@/components/running-batch-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StartBatchLink } from "@/components/start-batch";
 import { WaitingForReading } from "@/components/waiting-for-reading";
 import { batchDetails, getApi, listDevices, type Device, type Reading } from "@/lib/api/client";
@@ -34,14 +35,62 @@ export default function Home() {
           </Link>
         }
       />
-      <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
+      <Suspense fallback={<RunningBatchesSkeleton />}>
         <RunningBatches />
       </Suspense>
-      <Suspense fallback={<p className="text-muted-foreground">Loading sensors…</p>}>
+      <Suspense fallback={<DeviceListSkeleton />}>
         <DeviceList />
       </Suspense>
       <AutoRefresh />
     </>
+  );
+}
+
+function CardSkeleton({ tiles }: { tiles: number }) {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-5 w-24 rounded-full" />
+      </CardHeader>
+      <CardContent className="grid grid-cols-2 gap-3">
+        {Array.from({ length: tiles }, (_, i) => (
+          <StatTileSkeleton key={i} />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RunningBatchesSkeleton() {
+  return (
+    <section className="mb-8">
+      <Skeleton className="mb-3 h-7 w-40" />
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {[0, 1].map((i) => (
+          <li key={i}>
+            <CardSkeleton tiles={1} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DeviceListSkeleton() {
+  return (
+    <div className="grid gap-8">
+      <section>
+        <Skeleton className="mb-3 h-7 w-40" />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {[0, 1].map((i) => (
+            <li key={i}>
+              <CardSkeleton tiles={3} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 
