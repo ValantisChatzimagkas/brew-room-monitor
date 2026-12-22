@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { EditDeviceForm } from "@/components/edit-device-form";
+import { FormSkeleton } from "@/components/form-layout";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
 import { RekeyDeviceForm } from "@/components/rekey-device-form";
 import { RevokeDeviceForm } from "@/components/revoke-device-form";
 import type { Room } from "@/components/room-field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { findDevice, getApi } from "@/lib/api/client";
 import { NEW_ROOM } from "@/lib/devices";
 import { parseId } from "@/lib/history";
@@ -21,7 +23,14 @@ export async function generateMetadata({ params }: PageProps<"/devices/[id]/sett
 
 export default function DeviceSettingsPage({ params }: PageProps<"/devices/[id]/settings">) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+    <Suspense
+      fallback={
+        <>
+          <FormSkeleton fields={2} header />
+          <Skeleton className="mt-8 h-32 w-full max-w-xl" />
+        </>
+      }
+    >
       <DeviceSettings params={params} />
     </Suspense>
   );
@@ -70,19 +79,23 @@ async function DeviceSettings({ params }: Pick<PageProps<"/devices/[id]/settings
             rooms={rooms}
           />
         </section>
-        <section>
-          <h2 className="mb-3 text-heading">Token</h2>
-          <p className="mb-3 text-label text-muted-foreground">Re-key a device whose token was lost or that you reflash.</p>
-          {/* Always rendered: the refresh() after a re-key clears `revoked_at`, and remounting this form would
-              drop the new token on screen. */}
-          <RekeyDeviceForm deviceId={id} deviceName={device.name} />
+        <section className="grid max-w-xl gap-6 rounded-lg border border-destructive/40 p-4">
+          <div>
+            <h2 className="mb-2 text-heading text-destructive">Token</h2>
+            <p className="mb-3 text-label text-muted-foreground">
+              Re-key a device whose token was lost or that you reflash.
+            </p>
+            {/* Always rendered: the refresh() after a re-key clears `revoked_at`, and remounting this form would
+                drop the new token on screen. */}
+            <RekeyDeviceForm deviceId={id} deviceName={device.name} />
+          </div>
+          {device.revoked_at === null && (
+            <div>
+              <h2 className="mb-2 text-heading text-destructive">Revoke</h2>
+              <RevokeDeviceForm deviceId={id} deviceName={device.name} />
+            </div>
+          )}
         </section>
-        {device.revoked_at === null && (
-          <section>
-            <h2 className="mb-3 text-heading">Revoke</h2>
-            <RevokeDeviceForm deviceId={id} deviceName={device.name} />
-          </section>
-        )}
       </div>
     </>
   );

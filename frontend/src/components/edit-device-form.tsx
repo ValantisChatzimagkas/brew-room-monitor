@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 
 import { updateDevice } from "@/app/devices/[id]/settings/actions";
+import { FormLayout } from "@/components/form-layout";
 import { type Room, RoomField } from "@/components/room-field";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
@@ -35,7 +34,13 @@ export function EditDeviceForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-sm flex-col gap-4">
+    <FormLayout
+      onSubmit={submit}
+      pending={pending}
+      submitLabel="Save"
+      cancelHref={`/devices/${deviceId}`}
+      errors={state}
+    >
       <Field data-invalid={errors.name !== undefined || undefined}>
         <FieldLabel htmlFor="device-name">Name</FieldLabel>
         <Input
@@ -58,14 +63,6 @@ export function EditDeviceForm({
         />
       )}
       <FieldError>{errors.form}</FieldError>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>
-          Save
-        </Button>
-        <Link href={`/devices/${deviceId}`} className={buttonVariants({ variant: "outline" })}>
-          Cancel
-        </Link>
-      </div>
-    </form>
+    </FormLayout>
   );
 }
