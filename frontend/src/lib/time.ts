@@ -12,6 +12,11 @@ export function formatAge(recordedAt: Date, now: Date): string {
   return `${Math.floor(ms / DAY_MS)} d ago`;
 }
 
+/** A batch's day: 1 for its first 24 hours, from elapsed time so no time zone is involved; never below 1. */
+export function dayNumber(startedAt: string, now: Date): number {
+  return Math.max(1, Math.floor((now.getTime() - new Date(startedAt).getTime()) / DAY_MS) + 1);
+}
+
 const oneDecimal = (n: number) => Math.round(n * 10) / 10; // 6.5 stays, 2.0 prints as 2
 
 /** A span of whole seconds, e.g. "6.5 h"; hours up to 48 h, then days. */

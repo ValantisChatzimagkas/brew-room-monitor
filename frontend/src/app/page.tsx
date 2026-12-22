@@ -3,11 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchCurrentState } from "@/components/batch-current-state";
 import { StatTile } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
+import { RunningBatchCard } from "@/components/running-batch-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StartBatchLink } from "@/components/start-batch";
@@ -19,7 +19,7 @@ import { METRIC_INFO, METRIC_ORDER, splitValue } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
 import { deviceStatus } from "@/lib/status";
 import { formatAge, sharedAge } from "@/lib/time";
-import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
+import { AMBIENT_CAVEAT, byAttention, yeastStatus } from "@/lib/yeast";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -75,33 +75,18 @@ async function RunningBatches() {
         </div>
       ) : (
         <>
-          <ul className="grid gap-3">
-            {rows.map(({ batch, status }) => {
-              const temperature = batch.metrics.find((m) => m.metric === "temperature_c");
-              return (
-                <li key={batch.id}>
-                  <p>
-                    <Link href={`/batches/${batch.id}`} className="font-medium hover:underline">
-                      {batch.name}
-                    </Link>{" "}
-                    <span className="text-muted-foreground">
-                      {devicesById.get(batch.device_id)?.name ?? `Device ${batch.device_id}`}
-                    </span>
-                  </p>
-                  <BatchCurrentState
-                    status={status}
-                    temperature={
-                      temperature === undefined
-                        ? null
-                        : { value: temperature.latest_value, recordedAt: temperature.latest_recorded_at }
-                    }
-                    range={yeastRange(batch)}
-                    ambient={isAmbient(batch.device_id)}
-                    now={now}
-                  />
-                </li>
-              );
-            })}
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {rows.map(({ batch, status }) => (
+              <li key={batch.id}>
+                <RunningBatchCard
+                  batch={batch}
+                  deviceName={devicesById.get(batch.device_id)?.name ?? `Device ${batch.device_id}`}
+                  status={status}
+                  ambient={isAmbient(batch.device_id)}
+                  now={now}
+                />
+              </li>
+            ))}
           </ul>
           {anyAmbientStatus && <p className="mt-2 text-label text-muted-foreground">{AMBIENT_CAVEAT}</p>}
         </>
