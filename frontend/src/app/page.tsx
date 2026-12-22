@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
+import { StatTile } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
@@ -14,7 +15,7 @@ import { WaitingForReading } from "@/components/waiting-for-reading";
 import { batchDetails, getApi, listDevices, type Device, type Reading } from "@/lib/api/client";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
-import { formatValue, METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
+import { METRIC_INFO, METRIC_ORDER, splitValue } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
 import { deviceStatus } from "@/lib/status";
 import { formatAge, sharedAge } from "@/lib/time";
@@ -165,27 +166,29 @@ async function DeviceList() {
 function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]; now: Date }) {
   const status = deviceStatus(device, latest, now);
   const shared = sharedAge(latest, now);
+  const dimmed = status === "stale" || status === "revoked";
   return (
     <li>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between gap-2">
-            <h3>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="min-w-0 break-words">
               <Link href={`/devices/${device.id}`} className="hover:underline">
                 {device.name}
               </Link>
             </h3>
-            {status === "stale" && <DeviceStatusBadge status={status} />}
-            {device.revoked_at && (
-              <span className="text-label font-normal text-muted-foreground">
-                Revoked <LocalDateTime iso={device.revoked_at} />
-              </span>
-            )}
+            <span className="inline-flex flex-wrap items-center gap-x-2">
+              <DeviceStatusBadge status={status} />
+              {device.revoked_at && (
+                <span className="text-label font-normal text-muted-foreground">
+                  since <LocalDateTime iso={device.revoked_at} />
+                </span>
+              )}
+            </span>
           </CardTitle>
-          <CardDescription>
-            {DEVICE_KIND_LABEL[device.kind]}
-            {/* A stale header already says "last reading X". */}
-            {shared !== null && status !== "stale" && ` · last reading ${shared}`}
+          <CardDescription className="flex flex-wrap gap-x-3">
+            <span>{DEVICE_KIND_LABEL[device.kind]}</span>
+            {shared !== null && <span>Last reading {shared}</span>}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -194,17 +197,15 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           ) : latest.length === 0 ? (
             <p className="text-label text-muted-foreground">No readings yet</p>
           ) : (
-            <dl className={`grid ${shared === null ? "grid-cols-3" : "grid-cols-2"} gap-x-3 gap-y-1 text-label`}>
+            <dl className="grid grid-cols-2 gap-3">
               {latest.map((r) => (
-                <div key={r.metric} className="contents">
-                  <dt className="text-muted-foreground">{METRIC_INFO[r.metric].label}</dt>
-                  <dd className="text-stat tabular-nums">{formatValue(r.metric, r.value)}</dd>
-                  {shared === null && (
-                    <dd className="text-muted-foreground">
-                      {formatAge(new Date(r.recorded_at), now)}
-                    </dd>
-                  )}
-                </div>
+                <StatTile
+                  key={r.metric}
+                  label={METRIC_INFO[r.metric].label}
+                  {...splitValue(r.metric, r.value)}
+                  caption={shared === null ? formatAge(new Date(r.recorded_at), now) : undefined}
+                  dimmed={dimmed}
+                />
               ))}
             </dl>
           )}
