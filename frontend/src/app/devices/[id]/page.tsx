@@ -10,6 +10,7 @@ import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
+import { StatTile } from "@/components/stat-tile";
 import { DeviceStatusBadge } from "@/components/status-badge";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -28,8 +29,9 @@ import {
   toPoints,
 } from "@/lib/history";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
-import { METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
+import { METRIC_INFO, METRIC_ORDER, splitValue } from "@/lib/metrics";
 import { deviceStatus, lastReadingText } from "@/lib/status";
+import { formatAge, sharedAge } from "@/lib/time";
 
 const BATCHES_LIMIT = 10;
 
@@ -93,6 +95,8 @@ async function DeviceDetail({
   }
   const status = deviceStatus(device, latest, now);
   const waiting = status === "waiting";
+  const shared = sharedAge(latest, now);
+  const lastReading = lastReadingText(latest, now);
 
   return (
     <>
@@ -100,15 +104,10 @@ async function DeviceDetail({
         title={device.name}
         back={{ href: "/", label: "Dashboard" }}
         meta={
-          <>
-            {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
-            {device.revoked_at !== null && (
-              <>
-                {" · Revoked "}
-                <LocalDateTime iso={device.revoked_at} />
-              </>
-            )}
-          </>
+          <span className="inline-flex flex-wrap gap-x-3">
+            <span>{DEVICE_KIND_LABEL[device.kind]}</span>
+            <span>{device.location?.name ?? "No room"}</span>
+          </span>
         }
         actions={
           <>
@@ -124,12 +123,30 @@ async function DeviceDetail({
           </>
         }
       />
-      {status === "stale" && (
-        <p className="mb-4 flex flex-wrap items-center gap-x-3">
+      <section className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
           <DeviceStatusBadge status={status} />
-          <span className="text-label text-muted-foreground">{lastReadingText(latest, now)}</span>
-        </p>
-      )}
+          {lastReading !== null && <span className="text-label text-muted-foreground">{lastReading}</span>}
+          {device.revoked_at !== null && (
+            <span className="text-label text-muted-foreground">
+              since <LocalDateTime iso={device.revoked_at} />
+            </span>
+          )}
+        </div>
+        {latest.length > 0 && (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {latest.map((r) => (
+              <StatTile
+                key={r.metric}
+                label={METRIC_INFO[r.metric].label}
+                {...splitValue(r.metric, r.value)}
+                caption={shared === null ? formatAge(new Date(r.recorded_at), now) : undefined}
+                dimmed={status === "stale" || status === "revoked"}
+              />
+            ))}
+          </dl>
+        )}
+      </section>
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
           <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>
@@ -142,7 +159,7 @@ async function DeviceDetail({
       ) : withRows.length === 0 ? (
         <p className="text-muted-foreground">No readings in the last {range}.</p>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-2">
           {withRows.map(({ metric, rows }) => (
             <Card key={metric}>
               <CardHeader>
