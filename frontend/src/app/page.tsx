@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { BatchCurrentState } from "@/components/batch-current-state";
+import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
 import { formatValue, METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
-import { deviceStatus, noRecentDataText } from "@/lib/status";
+import { deviceStatus } from "@/lib/status";
 import { formatAge, sharedAge } from "@/lib/time";
 import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
 
@@ -174,9 +175,7 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
                 {device.name}
               </Link>
             </h3>
-            {status === "stale" && (
-              <span className="text-label font-normal text-stale">{noRecentDataText(latest, now)}</span>
-            )}
+            {status === "stale" && <DeviceStatusBadge status={status} />}
             {device.revoked_at && (
               <span className="text-label font-normal text-muted-foreground">
                 Revoked <LocalDateTime iso={device.revoked_at} />

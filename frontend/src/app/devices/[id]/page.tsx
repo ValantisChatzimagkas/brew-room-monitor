@@ -10,6 +10,7 @@ import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
+import { DeviceStatusBadge } from "@/components/status-badge";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/history";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
-import { deviceStatus, noRecentDataText } from "@/lib/status";
+import { deviceStatus, lastReadingText } from "@/lib/status";
 
 const BATCHES_LIMIT = 10;
 
@@ -123,7 +124,12 @@ async function DeviceDetail({
           </>
         }
       />
-      {status === "stale" && <p className="mb-4 text-stale">{noRecentDataText(latest, now)}</p>}
+      {status === "stale" && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3">
+          <DeviceStatusBadge status={status} />
+          <span className="text-label text-muted-foreground">{lastReadingText(latest, now)}</span>
+        </p>
+      )}
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
           <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>
