@@ -19,9 +19,15 @@ export const METRIC_ORDER: readonly Metric[] = [
   "battery_v",
 ];
 
-export function formatValue(metric: Metric, value: number): string {
+/** The rounded number and its unit apart, for a stat that sets the unit smaller. */
+export function splitValue(metric: Metric, value: number): { value: string; unit: string } {
   const { unit, decimals } = METRIC_INFO[metric];
-  return `${value.toFixed(decimals)} ${unit}`;
+  return { value: value.toFixed(decimals), unit };
+}
+
+export function formatValue(metric: Metric, value: number): string {
+  const split = splitValue(metric, value);
+  return `${split.value} ${split.unit}`;
 }
 
 /** Rows in display order (the backend returns metric summaries by name). */

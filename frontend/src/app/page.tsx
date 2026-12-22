@@ -3,21 +3,25 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchCurrentState } from "@/components/batch-current-state";
+import { ReadingTiles } from "@/components/reading-tiles";
+import { StatTileSkeleton } from "@/components/stat-tile";
+import { DeviceStatusBadge } from "@/components/status-badge";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PageHeader } from "@/components/page-header";
+import { RunningBatchCard } from "@/components/running-batch-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StartBatchLink } from "@/components/start-batch";
 import { WaitingForReading } from "@/components/waiting-for-reading";
 import { batchDetails, getApi, listDevices, type Device, type Reading } from "@/lib/api/client";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { ALL_BATCHES_LIMIT, runningBatches, startableDevices } from "@/lib/history";
-import { formatValue, METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
+import { METRIC_ORDER } from "@/lib/metrics";
 import { groupByRoom } from "@/lib/rooms";
-import { deviceStatus, noRecentDataText } from "@/lib/status";
-import { formatAge, sharedAge } from "@/lib/time";
-import { AMBIENT_CAVEAT, byAttention, yeastRange, yeastStatus } from "@/lib/yeast";
+import { deviceStatus, lastReadingText } from "@/lib/status";
+import { sharedAge } from "@/lib/time";
+import { AMBIENT_CAVEAT, byAttention, yeastStatus } from "@/lib/yeast";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -32,14 +36,62 @@ export default function Home() {
           </Link>
         }
       />
-      <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
+      <Suspense fallback={<RunningBatchesSkeleton />}>
         <RunningBatches />
       </Suspense>
-      <Suspense fallback={<p className="text-muted-foreground">Loading sensors…</p>}>
+      <Suspense fallback={<DeviceListSkeleton />}>
         <DeviceList />
       </Suspense>
       <AutoRefresh />
     </>
+  );
+}
+
+function CardSkeleton({ tiles }: { tiles: number }) {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-5 w-24 rounded-full" />
+      </CardHeader>
+      <CardContent className="grid grid-cols-2 gap-3">
+        {Array.from({ length: tiles }, (_, i) => (
+          <StatTileSkeleton key={i} />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RunningBatchesSkeleton() {
+  return (
+    <section className="mb-8">
+      <Skeleton className="mb-3 h-7 w-40" />
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {[0, 1].map((i) => (
+          <li key={i}>
+            <CardSkeleton tiles={1} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DeviceListSkeleton() {
+  return (
+    <div className="grid gap-8">
+      <section>
+        <Skeleton className="mb-3 h-7 w-40" />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {[0, 1].map((i) => (
+            <li key={i}>
+              <CardSkeleton tiles={3} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 
@@ -73,33 +125,18 @@ async function RunningBatches() {
         </div>
       ) : (
         <>
-          <ul className="grid gap-3">
-            {rows.map(({ batch, status }) => {
-              const temperature = batch.metrics.find((m) => m.metric === "temperature_c");
-              return (
-                <li key={batch.id}>
-                  <p>
-                    <Link href={`/batches/${batch.id}`} className="font-medium hover:underline">
-                      {batch.name}
-                    </Link>{" "}
-                    <span className="text-muted-foreground">
-                      {devicesById.get(batch.device_id)?.name ?? `Device ${batch.device_id}`}
-                    </span>
-                  </p>
-                  <BatchCurrentState
-                    status={status}
-                    temperature={
-                      temperature === undefined
-                        ? null
-                        : { value: temperature.latest_value, recordedAt: temperature.latest_recorded_at }
-                    }
-                    range={yeastRange(batch)}
-                    ambient={isAmbient(batch.device_id)}
-                    now={now}
-                  />
-                </li>
-              );
-            })}
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {rows.map(({ batch, status }) => (
+              <li key={batch.id}>
+                <RunningBatchCard
+                  batch={batch}
+                  deviceName={devicesById.get(batch.device_id)?.name ?? `Device ${batch.device_id}`}
+                  status={status}
+                  ambient={isAmbient(batch.device_id)}
+                  now={now}
+                />
+              </li>
+            ))}
           </ul>
           {anyAmbientStatus && <p className="mt-2 text-label text-muted-foreground">{AMBIENT_CAVEAT}</p>}
         </>
@@ -163,30 +200,29 @@ async function DeviceList() {
 
 function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]; now: Date }) {
   const status = deviceStatus(device, latest, now);
-  const shared = sharedAge(latest, now);
+  const lastReading = sharedAge(latest, now) === null ? null : lastReadingText(latest, now);
   return (
     <li>
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between gap-2">
-            <h3>
+        <CardHeader className="grid-cols-1">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="min-w-0 break-words">
               <Link href={`/devices/${device.id}`} className="hover:underline">
                 {device.name}
               </Link>
             </h3>
-            {status === "stale" && (
-              <span className="text-label font-normal text-stale">{noRecentDataText(latest, now)}</span>
-            )}
-            {device.revoked_at && (
-              <span className="text-label font-normal text-muted-foreground">
-                Revoked <LocalDateTime iso={device.revoked_at} />
-              </span>
-            )}
+            <span className="inline-flex flex-wrap items-center gap-x-2">
+              <DeviceStatusBadge status={status} />
+              {device.revoked_at && (
+                <span className="text-label font-normal text-muted-foreground">
+                  since <LocalDateTime iso={device.revoked_at} />
+                </span>
+              )}
+            </span>
           </CardTitle>
-          <CardDescription>
-            {DEVICE_KIND_LABEL[device.kind]}
-            {/* A stale header already says "last reading X". */}
-            {shared !== null && status !== "stale" && ` · last reading ${shared}`}
+          <CardDescription className="flex flex-wrap gap-x-3">
+            <span>{DEVICE_KIND_LABEL[device.kind]}</span>
+            {lastReading !== null && <span>{lastReading}</span>}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -195,19 +231,7 @@ function DeviceCard({ device, latest, now }: { device: Device; latest: Reading[]
           ) : latest.length === 0 ? (
             <p className="text-label text-muted-foreground">No readings yet</p>
           ) : (
-            <dl className={`grid ${shared === null ? "grid-cols-3" : "grid-cols-2"} gap-x-3 gap-y-1 text-label`}>
-              {latest.map((r) => (
-                <div key={r.metric} className="contents">
-                  <dt className="text-muted-foreground">{METRIC_INFO[r.metric].label}</dt>
-                  <dd className="text-stat tabular-nums">{formatValue(r.metric, r.value)}</dd>
-                  {shared === null && (
-                    <dd className="text-muted-foreground">
-                      {formatAge(new Date(r.recorded_at), now)}
-                    </dd>
-                  )}
-                </div>
-              ))}
-            </dl>
+            <ReadingTiles latest={latest} status={status} now={now} className="grid grid-cols-2 gap-3" />
           )}
         </CardContent>
       </Card>

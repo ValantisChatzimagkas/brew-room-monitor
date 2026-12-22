@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { YeastStatusBadge } from "@/components/yeast-status";
+import { YeastStatusBadge } from "@/components/status-badge";
 import type { Batch, BatchYeastStatus, Device } from "@/lib/api/client";
 import { formatAge } from "@/lib/time";
 import { AMBIENT_CAVEAT } from "@/lib/yeast";

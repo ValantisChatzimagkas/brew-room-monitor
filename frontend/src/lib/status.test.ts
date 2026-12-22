@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deviceStatus, noRecentDataText } from "./status";
+import { deviceStatus, lastReadingText } from "./status";
 
 const now = new Date("2026-01-01T12:00:00Z");
 const iso = (ms: number) => new Date(now.getTime() - ms).toISOString();
@@ -21,14 +21,13 @@ describe("deviceStatus", () => {
   });
 });
 
-describe("noRecentDataText", () => {
+describe("lastReadingText", () => {
   it.each([
-    ["no reading", [], "No recent data"],
-    ["one reading 2 h old", [2 * 60 * MIN], "No recent data · last reading 2 h ago"],
-    ["newest of several decides", [3 * D, 45 * MIN], "No recent data · last reading 45 min ago"],
-    ["just past the stale threshold", [31 * MIN], "No recent data · last reading 31 min ago"],
+    ["no reading", [], null],
+    ["one reading 2 h old", [2 * 60 * MIN], "Last reading 2 h ago"],
+    ["newest of several decides", [3 * D, 45 * MIN], "Last reading 45 min ago"],
   ])("%s", (_, ages, expected) => {
     const latest = ages.map((ms) => ({ recorded_at: iso(ms) }));
-    expect(noRecentDataText(latest, now)).toBe(expected);
+    expect(lastReadingText(latest, now)).toBe(expected);
   });
 });

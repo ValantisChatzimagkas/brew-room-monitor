@@ -3,7 +3,15 @@ import { formatAge, isStale, newestRecordedAt } from "./time";
 /** A device or batch whose newest reading is stale, or that has none: the same words everywhere. */
 export const NO_RECENT_DATA = "No recent data";
 
-type DeviceStatus = "revoked" | "waiting" | "stale" | "ok";
+export type DeviceStatus = "revoked" | "waiting" | "stale" | "ok";
+
+/** One word per device status, shown by `DeviceStatusBadge`. */
+export const DEVICE_STATUS_LABEL: Record<DeviceStatus, string> = {
+  ok: "Reporting",
+  stale: NO_RECENT_DATA,
+  waiting: "Waiting",
+  revoked: "Revoked",
+};
 
 /**
  * Revoked wins over waiting and stale: a revoked device is silent by design (and can't send its first
@@ -19,8 +27,8 @@ export function deviceStatus(
   return isStale(latest, now) ? "stale" : "ok";
 }
 
-/** `NO_RECENT_DATA` and since when, from the newest of `latest` (as `isStale` decides); empty says only the words. */
-export function noRecentDataText(latest: readonly { recorded_at: string }[], now: Date): string {
-  if (latest.length === 0) return NO_RECENT_DATA;
-  return `${NO_RECENT_DATA} · last reading ${formatAge(new Date(newestRecordedAt(latest)), now)}`;
+/** "Last reading 2 h ago" from the newest of `latest` (as `isStale` decides); `null` when there are none. */
+export function lastReadingText(latest: readonly { recorded_at: string }[], now: Date): string | null {
+  if (latest.length === 0) return null;
+  return `Last reading ${formatAge(new Date(newestRecordedAt(latest)), now)}`;
 }

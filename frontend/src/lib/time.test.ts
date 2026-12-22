@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   chartTickFormat,
+  dayNumber,
   formatAge,
   formatDuration,
   isStale,
@@ -18,6 +19,18 @@ const S = 1000;
 const MIN = 60 * S;
 const H = 60 * MIN;
 const D = 24 * H;
+
+describe("dayNumber", () => {
+  it.each([
+    ["just started", 0, 1],
+    ["23 h 59 min in", 23 * H + 59 * MIN, 1],
+    ["exactly 24 h in", D, 2],
+    ["10 days in", 10 * D, 11],
+    ["start set ahead of now", -3 * H, 1],
+  ])("%s", (_, elapsed, expected) => {
+    expect(dayNumber(iso(elapsed), now)).toBe(expected);
+  });
+});
 
 describe("formatAge", () => {
   it.each([

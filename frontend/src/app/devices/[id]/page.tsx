@@ -10,6 +10,10 @@ import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
 import { PartialNotice } from "@/components/partial-notice";
+import { ReadingTiles } from "@/components/reading-tiles";
+import { StatTileSkeleton } from "@/components/stat-tile";
+import { DeviceStatusBadge } from "@/components/status-badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleLink } from "@/components/toggle-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +32,7 @@ import {
 } from "@/lib/history";
 import { DEVICE_KIND_LABEL } from "@/lib/devices";
 import { METRIC_INFO, METRIC_ORDER } from "@/lib/metrics";
-import { deviceStatus, noRecentDataText } from "@/lib/status";
+import { deviceStatus, lastReadingText } from "@/lib/status";
 
 const BATCHES_LIMIT = 10;
 
@@ -42,11 +46,54 @@ export async function generateMetadata({ params }: PageProps<"/devices/[id]">): 
 export default function DevicePage({ params, searchParams }: PageProps<"/devices/[id]">) {
   return (
     <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading readings…</p>}>
+      <Suspense fallback={<DeviceDetailSkeleton />}>
         <DeviceDetail params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
     </>
+  );
+}
+
+function DeviceDetailSkeleton() {
+  return (
+    <>
+      <header className="mb-8">
+        <Skeleton className="mb-2 h-5 w-24" />
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="mt-1 h-5 w-40" />
+      </header>
+      <section className="mb-6">
+        <Skeleton className="mb-3 h-5 w-48" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <StatTileSkeleton key={i} />
+          ))}
+        </div>
+      </section>
+      <Skeleton className="mb-4 h-7 w-28" />
+      <div className="grid gap-6 md:grid-cols-2">
+        {[0, 1].map((i) => (
+          <Card key={i}>
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-64 w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function BatchesSkeleton() {
+  return (
+    <div className="grid gap-2">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-10 w-full" />
+      ))}
+    </div>
   );
 }
 
@@ -92,6 +139,7 @@ async function DeviceDetail({
   }
   const status = deviceStatus(device, latest, now);
   const waiting = status === "waiting";
+  const lastReading = lastReadingText(latest, now);
 
   return (
     <>
@@ -99,15 +147,10 @@ async function DeviceDetail({
         title={device.name}
         back={{ href: "/", label: "Dashboard" }}
         meta={
-          <>
-            {DEVICE_KIND_LABEL[device.kind]} · {device.location?.name ?? "No room"}
-            {device.revoked_at !== null && (
-              <>
-                {" · Revoked "}
-                <LocalDateTime iso={device.revoked_at} />
-              </>
-            )}
-          </>
+          <span className="inline-flex flex-wrap gap-x-3">
+            <span>{DEVICE_KIND_LABEL[device.kind]}</span>
+            <span>{device.location?.name ?? "No room"}</span>
+          </span>
         }
         actions={
           <>
@@ -123,7 +166,25 @@ async function DeviceDetail({
           </>
         }
       />
-      {status === "stale" && <p className="mb-4 text-stale">{noRecentDataText(latest, now)}</p>}
+      <section className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <DeviceStatusBadge status={status} />
+          {lastReading !== null && <span className="text-label text-muted-foreground">{lastReading}</span>}
+          {device.revoked_at !== null && (
+            <span className="text-label text-muted-foreground">
+              since <LocalDateTime iso={device.revoked_at} />
+            </span>
+          )}
+        </div>
+        {latest.length > 0 && (
+          <ReadingTiles
+            latest={latest}
+            status={status}
+            now={now}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          />
+        )}
+      </section>
       <nav aria-label="Time range" className="mb-4 flex gap-2">
         {RANGES.map((r) => (
           <ToggleLink key={r} href={`/devices/${id}?range=${r}`} active={r === range}>
@@ -136,7 +197,7 @@ async function DeviceDetail({
       ) : withRows.length === 0 ? (
         <p className="text-muted-foreground">No readings in the last {range}.</p>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-2">
           {withRows.map(({ metric, rows }) => (
             <Card key={metric}>
               <CardHeader>
@@ -154,7 +215,7 @@ async function DeviceDetail({
       )}
       <section className="mt-8">
         <h2 className="mb-3 text-heading">Batches</h2>
-        <Suspense fallback={<p className="text-muted-foreground">Loading batches…</p>}>
+        <Suspense fallback={<BatchesSkeleton />}>
           <DeviceBatches device={device} batches={batchList.data} canStart={canStart} now={now} />
         </Suspense>
       </section>

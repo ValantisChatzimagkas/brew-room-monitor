@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { YeastStatusBadge } from "@/components/yeast-status";
+import { YeastStatusBadge } from "@/components/status-badge";
 import { formatValue } from "@/lib/metrics";
 import { formatAge } from "@/lib/time";
 import { formatYeastRange, type YeastRange, type YeastStatus } from "@/lib/yeast";
