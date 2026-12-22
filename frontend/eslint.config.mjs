@@ -55,7 +55,7 @@ const eslintConfig = defineConfig([
           restrict: [
             { pattern: "\\[([^\\[\\]]*?)\\](?!:)", message: "Arbitrary value: use a theme token." },
             {
-              pattern: "(^|:)text-(xs|sm|base|lg|xl|[2-9]xl)$",
+              pattern: "(^|:)!?text-(xs|sm|base|lg|xl|[2-9]xl)(\\/[^:\\s]+)?!?$",
               message: "Type roles: text-title, text-heading, text-stat, text-body or text-label.",
             },
           ],
