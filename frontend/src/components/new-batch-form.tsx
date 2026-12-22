@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type FormEvent, startTransition, useActionState, useMemo, useState } from "react";
 
 import { editBatch } from "@/app/batches/[id]/edit/actions";
-import { startBatch } from "@/app/devices/[id]/batches/new/actions";
+import { type NewBatchState, startBatch } from "@/app/devices/[id]/batches/new/actions";
 import { FormLayout, FormSkeleton } from "@/components/form-layout";
 import { useHydrated } from "@/components/local-date-time";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -19,6 +19,8 @@ export type EditableBatch = {
   name: string;
   startedAt: string;
 } & YeastFields;
+/** No result to show: the form's initial state, and what a dismissed result displays as. */
+const NO_RESULT: NewBatchState = { errors: {}, conflict: null };
 type Props = { strains: StrainOption[] } & ({ deviceId: number } | { batch: EditableBatch });
 
 /**
@@ -46,8 +48,11 @@ function HydratedForm(props: Props) {
   // Bumped on a failed start-time check so a repeated identical client error still moves focus again.
   const [submitAttempt, setSubmitAttempt] = useState(0);
   const action = "batch" in props ? editBatch.bind(null, props.batch.id) : startBatch.bind(null, props.deviceId);
-  const [state, formAction, pending] = useActionState(action, { errors: {}, conflict: null });
-  const { errors, conflict } = state;
+  const [state, formAction, pending] = useActionState(action, NO_RESULT);
+  // A failed client check never reaches the server, so the previous result isn't about this submit: hide it
+  // until the next result arrives, or its old errors would keep focus on a field that is now valid.
+  const [dismissed, setDismissed] = useState<NewBatchState | null>(null);
+  const { errors, conflict } = state === dismissed ? NO_RESULT : state;
   const focusTrigger = useMemo(() => ({ state, submitAttempt }), [state, submitAttempt]);
   const startReason = startError ?? errors.startedAt;
   const ended = conflict !== null && conflict.endedAt !== null ? conflict.endedAt : null;
@@ -61,7 +66,10 @@ function HydratedForm(props: Props) {
     event.preventDefault();
     const utc = localInputToUtc(start);
     setStartError(utc === null ? "Enter a valid start time." : null);
-    if (utc === null) setSubmitAttempt((n) => n + 1);
+    if (utc === null) {
+      setDismissed(state);
+      setSubmitAttempt((n) => n + 1);
+    }
     if (utc !== null) startTransition(() => formAction({ name, startedAt: utc, ...yeast }));
   }
 
