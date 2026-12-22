@@ -10,11 +10,12 @@ import { BatchNotes } from "@/components/batch-notes";
 import { BatchSummaryTable } from "@/components/batch-summary-table";
 import { BatchYeast } from "@/components/batch-yeast";
 import { EndBatchForm } from "@/components/end-batch-form";
+import { GranularitySelect } from "@/components/granularity-select";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
 import { PageHeader } from "@/components/page-header";
 import { ToggleLink } from "@/components/toggle-link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { findDevice, getApi, listYeasts, loadBatch } from "@/lib/api/client";
 import {
@@ -154,27 +155,27 @@ async function BatchDetailView({
           />
         </div>
       )}
-      <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
-        <nav aria-label="Period" className="flex gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <nav aria-label="Period" className="flex flex-wrap gap-2">
           {BATCH_PERIODS.map((p) => (
-            <ToggleLink key={p} href={href(p, granularity)} active={p === period}>
+            <ToggleLink key={p} href={href(p, granularity)} active={p === period} size="default">
               {p === "whole" ? "Whole batch" : p}
             </ToggleLink>
           ))}
         </nav>
-        <nav aria-label="Granularity" className="flex gap-2">
-          {GRANULARITIES.map((g) =>
-            isAvailable(g, to - from) ? (
-              <ToggleLink key={g} href={href(period, g)} active={g === granularity}>
-                {g === "auto" ? `Auto (${autoBucket(to - from)})` : g}
-              </ToggleLink>
-            ) : (
-              <Button key={g} variant="ghost" size="sm" className="text-muted-foreground" disabled>
-                {g}
-              </Button>
-            ),
-          )}
-        </nav>
+        <GranularitySelect
+          value={granularity}
+          options={GRANULARITIES.map((g) => {
+            const available = isAvailable(g, to - from);
+            const size = g === "auto" ? `Auto (${autoBucket(to - from)})` : g;
+            return {
+              value: g,
+              label: available ? size : `${size} · too fine for this period`,
+              disabled: !available,
+              href: href(period, g),
+            };
+          })}
+        />
         {note !== null && <p className="w-full text-label text-muted-foreground">{note}</p>}
       </div>
       <div className="grid gap-6">
