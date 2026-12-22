@@ -5,17 +5,20 @@ import { Suspense } from "react";
 
 import { AskBatch } from "@/components/ask-batch";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BatchCurrentState } from "@/components/batch-current-state";
+import { BatchState } from "@/components/batch-state";
 import { BatchNotes } from "@/components/batch-notes";
 import { BatchSummaryTable } from "@/components/batch-summary-table";
 import { BatchYeast } from "@/components/batch-yeast";
 import { EndBatchForm } from "@/components/end-batch-form";
+import { GranularitySelect } from "@/components/granularity-select";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MetricChart } from "@/components/metric-chart";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
+import { StatTileSkeleton } from "@/components/stat-tile";
 import { ToggleLink } from "@/components/toggle-link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { findDevice, getApi, listYeasts, loadBatch } from "@/lib/api/client";
 import {
   autoBucket,
@@ -35,7 +38,7 @@ import {
   toBucketPoints,
 } from "@/lib/history";
 import { inMetricOrder, METRIC_INFO } from "@/lib/metrics";
-import { yeastRange, yeastStatus } from "@/lib/yeast";
+import { yeastRange } from "@/lib/yeast";
 
 export async function generateMetadata({ params }: PageProps<"/batches/[id]">): Promise<Metadata> {
   const id = parseId((await params).id);
@@ -47,10 +50,40 @@ export async function generateMetadata({ params }: PageProps<"/batches/[id]">): 
 export default function BatchPage({ params, searchParams }: PageProps<"/batches/[id]">) {
   return (
     <>
-      <Suspense fallback={<p className="text-muted-foreground">Loading batch…</p>}>
+      <Suspense fallback={<BatchDetailSkeleton />}>
         <BatchDetailView params={params} searchParams={searchParams} />
       </Suspense>
       <AutoRefresh />
+    </>
+  );
+}
+
+/** The page's layout in placeholder bars: header, state card, controls row, one chart frame. */
+function BatchDetailSkeleton() {
+  return (
+    <>
+      <PageHeaderSkeleton />
+      <Card className="mb-6">
+        <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-center">
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-40" />
+            <StatTileSkeleton />
+          </div>
+          <Skeleton className="h-12 w-full" />
+        </CardContent>
+      </Card>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Skeleton className="h-8 w-72" />
+        <Skeleton className="h-7 w-48" />
+      </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-32" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-64 w-full" />
+        </CardContent>
+      </Card>
     </>
   );
 }
@@ -73,7 +106,7 @@ async function BatchDetailView({
   if (!batch) notFound();
   const { from, to } = batchWindow(batch, period, now);
   const bucket = pickBucket(requested, to - from);
-  // A manual size over the API's cap falls back to Auto, and the nav says so.
+  // A manual size over the API's cap falls back to Auto, and the select shows Auto.
   const granularity: Granularity = isAvailable(requested, to - from) ? requested : "auto";
   const note = granularityNote(to - from);
   const since = period === "whole" ? undefined : new Date(from).toISOString();
@@ -92,9 +125,16 @@ async function BatchDetailView({
       }),
     ),
   ]);
-  const withRows = results.filter(({ rows }) => rows.length > 0);
+  // Every metric keeps its frame, so an empty period reads as empty, not as a missing chart. A batch with
+  // no metrics at all gets one empty Temperature frame.
+  const charts = results.length > 0 ? results : [{ metric: "temperature_c" as const, rows: [] }];
+  const noReadingsMessage =
+    results.length > 0
+      ? undefined
+      : batch.ended_at === null
+        ? "Appears once the device sends a reading"
+        : "No readings in this batch's window";
   const range = yeastRange(batch) ?? undefined;
-  const temperature = batch.metrics.find((m) => m.metric === "temperature_c");
 
   return (
     <>
@@ -128,71 +168,52 @@ async function BatchDetailView({
           </>
         }
       />
-      {batch.ended_at === null && (
-        <div className="mb-6">
-          <BatchCurrentState
-            status={yeastStatus(batch, now)}
-            temperature={
-              temperature === undefined
-                ? null
-                : { value: temperature.latest_value, recordedAt: temperature.latest_recorded_at }
-            }
-            range={yeastRange(batch)}
-            ambient={device?.kind === "ambient"}
-            now={now}
-          />
-        </div>
-      )}
-      <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
-        <nav aria-label="Period" className="flex gap-2">
+      <BatchState batch={batch} ambient={device?.kind === "ambient"} now={now} />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <nav aria-label="Period" className="flex flex-wrap gap-2">
           {BATCH_PERIODS.map((p) => (
-            <ToggleLink key={p} href={href(p, granularity)} active={p === period}>
+            <ToggleLink key={p} href={href(p, granularity)} active={p === period} size="default">
               {p === "whole" ? "Whole batch" : p}
             </ToggleLink>
           ))}
         </nav>
-        <nav aria-label="Granularity" className="flex gap-2">
-          {GRANULARITIES.map((g) =>
-            isAvailable(g, to - from) ? (
-              <ToggleLink key={g} href={href(period, g)} active={g === granularity}>
-                {g === "auto" ? `Auto (${autoBucket(to - from)})` : g}
-              </ToggleLink>
-            ) : (
-              <Button key={g} variant="ghost" size="sm" className="text-muted-foreground" disabled>
-                {g}
-              </Button>
-            ),
-          )}
-        </nav>
+        <GranularitySelect
+          value={granularity}
+          options={GRANULARITIES.map((g) => {
+            const available = isAvailable(g, to - from);
+            const size = g === "auto" ? `Auto (${autoBucket(to - from)})` : g;
+            return {
+              value: g,
+              label: available ? size : `${size} · too fine for this period`,
+              disabled: !available,
+              href: href(period, g),
+            };
+          })}
+        />
         {note !== null && <p className="w-full text-label text-muted-foreground">{note}</p>}
       </div>
-      {batch.metrics.length === 0 ? (
-        <p className="text-muted-foreground">No readings in this batch&apos;s window.</p>
-      ) : (
-        <>
-          {withRows.length === 0 && <p className="text-muted-foreground">No readings in the selected period.</p>}
-          <div className="grid gap-6">
-            {withRows.map(({ metric, rows }) => (
-              <Card key={metric}>
-                <CardHeader>
-                  <CardTitle>
-                    {METRIC_INFO[metric].label} ({METRIC_INFO[metric].unit})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <MetricChart
-                    metric={metric}
-                    points={breakGaps(toBucketPoints(rows))}
-                    from={from}
-                    to={to}
-                    yeastRange={metric === "temperature_c" ? range : undefined}
-                  />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
+      <div className="grid gap-6">
+        {charts.map(({ metric, rows }) => (
+          <Card key={metric}>
+            <CardHeader>
+              <CardTitle>
+                {METRIC_INFO[metric].label} ({METRIC_INFO[metric].unit})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MetricChart
+                metric={metric}
+                points={breakGaps(toBucketPoints(rows))}
+                from={from}
+                to={to}
+                yeastRange={metric === "temperature_c" ? range : undefined}
+                emptyMessage={noReadingsMessage}
+                legendBeside
+              />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
       <div className="mt-6">
         <BatchYeast batch={batch} strain={strain} />
         {range && <BatchNotes notes={batch.notes} range={range} ambient={device?.kind === "ambient"} />}

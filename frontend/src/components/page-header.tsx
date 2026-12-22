@@ -2,6 +2,8 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 /** How every page starts: a back link on detail pages, the title, one metadata line and the page's actions. */
 export function PageHeader({
   title,
@@ -27,6 +29,17 @@ export function PageHeader({
         {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
       </div>
       {meta && <p className="mt-1 text-label text-muted-foreground">{meta}</p>}
+    </header>
+  );
+}
+
+/** The header's footprint (back link, title, meta line) in placeholder bars, so a page's skeleton cannot drift from it. */
+export function PageHeaderSkeleton() {
+  return (
+    <header className="mb-8">
+      <Skeleton className="mb-2 h-5 w-24" />
+      <Skeleton className="h-10 w-56" />
+      <Skeleton className="mt-1 h-5 w-40" />
     </header>
   );
 }
