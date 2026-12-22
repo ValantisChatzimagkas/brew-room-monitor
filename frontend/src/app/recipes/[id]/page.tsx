@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, PageHeaderSkeleton } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadRecipe, type RecipeDetail } from "@/lib/api/client";
@@ -27,11 +27,7 @@ export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
 function RecipeSkeleton() {
   return (
     <>
-      <header className="mb-8">
-        <Skeleton className="mb-2 h-5 w-24" />
-        <Skeleton className="h-10 w-56" />
-        <Skeleton className="mt-1 h-5 w-40" />
-      </header>
+      <PageHeaderSkeleton />
       <div className="mb-4 flex flex-wrap gap-x-8 gap-y-2">
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-12 w-16" />

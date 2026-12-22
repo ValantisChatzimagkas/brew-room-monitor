@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeaderSkeleton } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -53,17 +54,11 @@ export function FormLayout({
   );
 }
 
-/** Loading placeholder shaped like `FormLayout`; `header` adds the page header bars for pages whose header needs data. */
+/** Loading placeholder shaped like `FormLayout`; `header` adds `PageHeaderSkeleton` for pages whose header needs data. */
 export function FormSkeleton({ fields, header }: { fields: number; header?: boolean }) {
   return (
     <>
-      {header && (
-        <header className="mb-8">
-          <Skeleton className="mb-2 h-5 w-24" />
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="mt-1 h-5 w-40" />
-        </header>
-      )}
+      {header && <PageHeaderSkeleton />}
       <Card className="max-w-xl">
         <CardContent className="flex flex-col gap-4">
           {Array.from({ length: fields }, (_, i) => (
